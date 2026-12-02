@@ -96,3 +96,12 @@ export interface LogEvent {
   type: LogEventType
   description: string
 }
+
+/** Suunnittelun tila, jonka pohjalta korvaajaehdokkaat pisteytetään. */
+export interface PlanningState {
+  cleaners: Cleaner[]
+  customers: Customer[]
+  visits: Visit[]
+  visitHistory: VisitHistory[]
+  absences: Absence[]
+}

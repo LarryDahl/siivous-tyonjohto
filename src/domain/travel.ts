@@ -1,18 +1,23 @@
 import type { Cleaner, Point } from './types'
 
-/** Yksinkertainen siirtymämalli: kaupunkiliikenne ~30 km/h + 5 min kiinteä osuus. */
+/** Kiertoreittikerroin linnuntien päälle. */
+export const DETOUR_FACTOR = 1.4
+/** Keskinopeus kaupunkiliikenteessä. */
+export const SPEED_KMH = 20
+/** Kiinteä lisä (pysäköinti, sisäänkäynti ym.). */
 export const BASE_TRAVEL_MIN = 5
-export const MINUTES_PER_KM = 2
 
 export function distanceKm(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
-/** Siirtymäaika minuutteina kahden pisteen välillä (0, jos sama paikka). */
+/**
+ * Siirtymäaika minuutteina: linnuntie × 1.4 / 20 km/h × 60 + 5 min,
+ * pyöristettynä ylöspäin lähimpään 5 minuuttiin.
+ */
 export function travelMinutes(a: Point, b: Point): number {
-  const d = distanceKm(a, b)
-  if (d < 0.05) return 0
-  return Math.round(BASE_TRAVEL_MIN + MINUTES_PER_KM * d)
+  const raw = ((distanceKm(a, b) * DETOUR_FACTOR) / SPEED_KMH) * 60 + BASE_TRAVEL_MIN
+  return Math.ceil(raw / 5 - 1e-9) * 5
 }
 
 export interface Stop {
@@ -28,6 +33,8 @@ export interface DayEvaluation {
   workMinutes: number
   violations: string[]
 }
+
+export const VIOLATION_MAX_WORK = 'enimmäistyöaika ylittyy'
 
 type CleanerLimits = Pick<Cleaner, 'home' | 'workdayStart' | 'workdayEnd' | 'maxWorkMinutes'>
 
@@ -63,6 +70,6 @@ export function evaluateDay(cleaner: CleanerLimits, stops: Stop[]): DayEvaluatio
     if (prevEnd + back > cleaner.workdayEnd) violations.push('työpäivä päättyy liian myöhään')
   }
   const work = visitMin + travelMin
-  if (work > cleaner.maxWorkMinutes) violations.push('enimmäistyöaika ylittyy')
+  if (work > cleaner.maxWorkMinutes) violations.push(VIOLATION_MAX_WORK)
   return { visitMinutes: visitMin, travelMinutes: travelMin, workMinutes: work, violations }
 }

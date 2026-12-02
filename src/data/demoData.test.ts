@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { evaluateDay } from '../domain/travel'
-import type { Cleaner, Customer, Visit } from '../domain/types'
+import { rankReplacements } from '../domain/scoring'
+import type { Customer, Visit } from '../domain/types'
 import {
   AINO_ID,
   AINO_SICK_ABSENCE,
@@ -27,20 +28,6 @@ function dayVisits(cleanerId: string, date: string): Visit[] {
   return data.visits
     .filter((v) => v.cleanerId === cleanerId && v.date === date)
     .sort((a, b) => a.start - b.start)
-}
-
-/**
- * Testin apufunktio: ketkä siivoojat voisivat ottaa käynnin, kun poissaolevat
- * on poistettu? (Avainten saatavuutta ei huomioida.)
- */
-function replacements(visit: Visit, absentIds: string[]): Cleaner[] {
-  const customer = customerById.get(visit.customerId)!
-  return data.cleaners.filter((c) => {
-    if (c.id === visit.cleanerId || absentIds.includes(c.id)) return false
-    if (customer.hasPets && !c.petsOk) return false
-    const stops = [...stopsOf(dayVisits(c.id, visit.date)), ...stopsOf([visit])]
-    return evaluateDay(c, stops).violations.length === 0
-  })
 }
 
 describe('demodata: perusrakenne', () => {
@@ -133,7 +120,6 @@ describe('demodata: aikataulujen kelpoisuus', () => {
 
 describe('demotilanne: tiistai 8.12.2026, Aino sairastuu', () => {
   const ainoVisits = dayVisits(AINO_ID, DEMO_TUESDAY)
-  const absent = [AINO_SICK_ABSENCE.cleanerId]
 
   it('Ainolla on vähintään 4 käyntiä jakautuneena koko päivälle', () => {
     expect(ainoVisits.length).toBeGreaterThanOrEqual(4)
@@ -153,7 +139,7 @@ describe('demotilanne: tiistai 8.12.2026, Aino sairastuu', () => {
   })
 
   it('useimmille käynneille löytyy korvaaja, yhdelle ei: lemmikkiasiakas', () => {
-    const uncovered = ainoVisits.filter((v) => replacements(v, absent).length === 0)
+    const uncovered = ainoVisits.filter((v) => rankReplacements(v, { ...data, absences: [AINO_SICK_ABSENCE] }).candidates.length === 0)
     expect(uncovered).toHaveLength(1)
     const customer: Customer = customerById.get(uncovered[0].customerId)!
     expect(customer.hasPets).toBe(true)

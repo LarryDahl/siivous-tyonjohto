@@ -318,9 +318,9 @@ export function generateDemoData(seed: number = DEMO_SEED): DemoData {
     'cl-petri': [{ start: 7 * 60 + 45, duration: 150 }, { start: 12 * 60 + 15, duration: 180 }],
     'cl-elina': [{ start: 9 * 60, duration: 180 }, { start: 13 * 60, duration: 180 }],
     // Ei-lemmikkisiivoojat, joilla on tilaa Ainon muille käynneille:
-    // Hanna on vapaa aamupäivän (8.00–11.45), Liisa iltapäivän (15.00–16.30).
-    'cl-hanna': [{ start: 12 * 60 + 15, duration: 120 }, { start: 14 * 60 + 30, duration: 120 }],
-    'cl-liisa': [{ start: 7 * 60 + 45, duration: 150 }, { start: 10 * 60 + 30, duration: 150 }],
+    // Hanna on vapaa aamupäivän (8.00–9.30), Liisa keskipäivän (10.15–11.45).
+    'cl-hanna': [{ start: 12 * 60 + 15, duration: 120 }, { start: 14 * 60 + 45, duration: 120 }],
+    'cl-liisa': [{ start: 7 * 60 + 30, duration: 120 }, { start: 13 * 60, duration: 150 }],
   }
 
   for (const date of DEMO_DATES) {
