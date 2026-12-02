@@ -57,6 +57,19 @@ export type VisitStatus =
   | 'siirto_ehdotettu'
   | 'valmis'
 
+/** Asiakkaalle ehdotettu uusi aika ja siivooja. */
+export interface RescheduleOption {
+  /** YYYY-MM-DD */
+  date: string
+  start: number
+  end: number
+  cleanerId: string
+  cleanerName: string
+  /** Ehdokaspisteet (0–100) kyseiselle siivoojalle ja ajalle. */
+  score: number
+  reasons: string[]
+}
+
 export interface Visit {
   id: string
   customerId: string
@@ -67,6 +80,8 @@ export interface Visit {
   start: number
   end: number
   status: VisitStatus
+  /** Asiakkaalle ehdotetut vaihtoehtoiset ajat (status 'siirto_ehdotettu'). */
+  proposals?: RescheduleOption[]
 }
 
 /** Tuttuus: montako kertaa siivooja on käynyt asiakkaan luona. */
@@ -88,6 +103,7 @@ export type LogEventType =
   | 'siirto_ehdotettu'
   | 'siirto_hyvaksytty'
   | 'siirto_hylatty'
+  | 'korvaaja_asetettu'
   | 'ei_korvaajaa'
 
 export interface LogEvent {
@@ -104,4 +120,9 @@ export interface PlanningState {
   visits: Visit[]
   visitHistory: VisitHistory[]
   absences: Absence[]
+}
+
+/** Koko sovelluksen tila: suunnittelun tila + tapahtumaloki. */
+export interface AppState extends PlanningState {
+  log: LogEvent[]
 }
