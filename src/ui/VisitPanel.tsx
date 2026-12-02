@@ -46,10 +46,7 @@ export function VisitPanel({ visitId, onClose }: Props) {
     .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)
 
   return (
-    <aside
-      aria-label="Käynnin tiedot"
-      className="fixed right-0 top-0 z-40 flex h-full w-96 flex-col border-l border-slate-200 bg-white shadow-xl"
-    >
+    <div aria-label="Käynnin tiedot" className="flex h-full flex-col">
       <header className="flex items-start justify-between border-b border-slate-200 px-5 py-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">{customer.name}</h2>
@@ -129,6 +126,6 @@ export function VisitPanel({ visitId, onClose }: Props) {
           </ul>
         </section>
       </div>
-    </aside>
+    </div>
   )
 }

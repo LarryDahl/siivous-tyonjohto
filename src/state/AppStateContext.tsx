@@ -10,6 +10,7 @@ export interface AppActions {
   markAinoAbsent: () => void
   assign: (visitId: string, cleanerId: string) => void
   proposeReschedule: (visitId: string, options: RescheduleOption[]) => void
+  markMessageSent: (visitId: string) => void
   selectDate: (date: string) => void
   clearError: () => void
   resetDemo: () => void
@@ -40,6 +41,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       assign: (visitId, cleanerId) => dispatch({ type: 'assign', visitId, cleanerId, timestamp: now() }),
       proposeReschedule: (visitId, options) =>
         dispatch({ type: 'proposeReschedule', visitId, options, timestamp: now() }),
+      markMessageSent: (visitId) => dispatch({ type: 'messageSent', visitId, timestamp: now() }),
       selectDate: (date) => dispatch({ type: 'selectDate', date }),
       clearError: () => dispatch({ type: 'clearError' }),
       resetDemo: () => dispatch({ type: 'reset' }),

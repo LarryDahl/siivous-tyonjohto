@@ -1,5 +1,5 @@
 import { DEMO_TUESDAY, generateDemoData } from '../data/demoData'
-import { assignVisit, markAbsent, proposeReschedule } from '../domain/reassign'
+import { assignVisit, markAbsent, markMessageSent, proposeReschedule } from '../domain/reassign'
 import type { AppState, RescheduleOption } from '../domain/types'
 
 /** Sovelluksen koko tila: domain-tila + käyttöliittymän valinnat. */
@@ -15,6 +15,7 @@ export type Action =
   | { type: 'markAbsent'; cleanerId: string; date: string; timestamp: string }
   | { type: 'assign'; visitId: string; cleanerId: string; timestamp: string }
   | { type: 'proposeReschedule'; visitId: string; options: RescheduleOption[]; timestamp: string }
+  | { type: 'messageSent'; visitId: string; timestamp: string }
   | { type: 'selectDate'; date: string }
   | { type: 'clearError' }
   | { type: 'reset' }
@@ -48,6 +49,8 @@ export function appReducer(state: StoreState, action: Action): StoreState {
           error: null,
           data: proposeReschedule(state.data, action.visitId, action.options, action.timestamp),
         }
+      case 'messageSent':
+        return { ...state, error: null, data: markMessageSent(state.data, action.visitId, action.timestamp) }
       case 'selectDate':
         return { ...state, error: null, selectedDate: action.date }
       case 'clearError':

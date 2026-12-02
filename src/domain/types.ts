@@ -104,6 +104,7 @@ export type LogEventType =
   | 'siirto_hyvaksytty'
   | 'siirto_hylatty'
   | 'korvaaja_asetettu'
+  | 'viesti_lahetetty'
   | 'ei_korvaajaa'
 
 export interface LogEvent {
@@ -111,6 +112,10 @@ export interface LogEvent {
   timestamp: string
   type: LogEventType
   description: string
+  /** Päivä (YYYY-MM-DD), jota tapahtuma koskee. */
+  date?: string
+  /** Käynti, jota tapahtuma koskee. */
+  visitId?: string
 }
 
 /** Suunnittelun tila, jonka pohjalta korvaajaehdokkaat pisteytetään. */

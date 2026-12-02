@@ -53,8 +53,14 @@ function getCustomer(state: AppState, customerId: string): Customer {
   if (!c) throw new Error(`Tuntematon asiakas: ${customerId}`)
   return c
 }
-function withLog(state: AppState, type: LogEventType, description: string, timestamp: string): LogEvent[] {
-  return [...state.log, { timestamp, type, description }]
+function withLog(
+  state: AppState,
+  type: LogEventType,
+  description: string,
+  timestamp: string,
+  extra: { date?: string; visitId?: string } = {},
+): LogEvent[] {
+  return [...state.log, { timestamp, type, description, ...extra }]
 }
 function withoutProposals(v: Visit): Visit {
   const copy = { ...v }
@@ -100,6 +106,7 @@ export function markAbsent(
       'sairastuminen',
       `${cleaner.name} poissa ${formatDateFi(date)}${date.slice(0, 4)}: ${released} käyntiä vaatii toimenpiteitä.`,
       timestamp,
+      { date },
     ),
   }
 }
@@ -149,6 +156,7 @@ export function assignVisit(
       'korvaaja_asetettu',
       `${customer.name}, ${formatDateFi(visit.date)} klo ${formatTime(visit.start)}: siivoojaksi ${cleaner.name}.`,
       timestamp,
+      { date: visit.date, visitId: visit.id },
     ),
   }
 }
@@ -257,6 +265,27 @@ export function proposeReschedule(
       'siirto_ehdotettu',
       `${customer.name}, ${formatDateFi(visit.date)} klo ${formatTime(visit.start)}: ehdotetaan siirtoa ${list}.`,
       timestamp,
+      { date: visit.date, visitId: visit.id },
+    ),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Viestin merkitseminen lähetetyksi (ei lähetä mitään oikeasti)
+// ---------------------------------------------------------------------------
+
+/** Kirjaa lokiin, että asiakasviesti on merkitty lähetetyksi. */
+export function markMessageSent(state: AppState, visitId: string, timestamp: string = nowIso()): AppState {
+  const visit = getVisit(state, visitId)
+  const customer = getCustomer(state, visit.customerId)
+  return {
+    ...state,
+    log: withLog(
+      state,
+      'viesti_lahetetty',
+      `Viesti merkitty lähetetyksi: ${customer.name}, ${formatDateFi(visit.date)} klo ${formatTime(visit.start)}.`,
+      timestamp,
+      { date: visit.date, visitId: visit.id },
     ),
   }
 }

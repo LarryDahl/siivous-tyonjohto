@@ -30,7 +30,7 @@ export function Timeline({ selectedVisitId, onSelectVisit }: Props) {
   const isAbsent = (id: string) => data.absences.some((a) => a.cleanerId === id && a.date === selectedDate)
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div className="min-w-[900px] rounded-lg border border-slate-200 bg-white shadow-sm">
       {/* Tuntiasteikko */}
       <div className="flex border-b border-slate-200 bg-slate-50/80">
         <div className={`${LABEL_COL} px-4 py-2 text-xs font-medium uppercase tracking-wide text-slate-500`}>

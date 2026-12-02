@@ -2,7 +2,13 @@ import { DEMO_DATES } from '../data/demoData'
 import { formatDateFi } from '../domain/reassign'
 import { useAppActions, useAppState } from '../state'
 
-export function TopBar() {
+interface Props {
+  logOpen: boolean
+  logCount: number
+  onToggleLog: () => void
+}
+
+export function TopBar({ logOpen, logCount, onToggleLog }: Props) {
   const { selectedDate } = useAppState()
   const { selectDate, resetDemo } = useAppActions()
 
@@ -31,8 +37,18 @@ export function TopBar() {
 
       <button
         type="button"
+        onClick={onToggleLog}
+        aria-pressed={logOpen}
+        className={`ml-auto rounded-md border px-3 py-1.5 text-sm font-medium ${
+          logOpen ? 'border-sky-400 bg-sky-50 text-sky-900' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+        }`}
+      >
+        Loki ({logCount})
+      </button>
+      <button
+        type="button"
         onClick={resetDemo}
-        className="ml-auto rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
       >
         Palauta demodata
       </button>
