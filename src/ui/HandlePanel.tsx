@@ -229,7 +229,8 @@ function MessageEditor({ visitId, remaining, onDone }: { visitId: string; remain
   const [text, setText] = useState(() => {
     try {
       return customerMessageDraft(data, visitId)
-    } catch {
+    } catch (e) {
+      console.error('Viestiluonnoksen luonti epäonnistui:', e)
       return ''
     }
   })

@@ -3,12 +3,13 @@ import { useAppActions, useAppState } from '../state'
 import { AlertBar } from './AlertBar'
 import { eventsForDate } from './exceptions'
 import { HandlePanel } from './HandlePanel'
+import { CleanerPanel } from './CleanerPanel'
 import { LogPanel } from './LogPanel'
 import { Timeline } from './Timeline'
 import { TopBar } from './TopBar'
 import { VisitPanel } from './VisitPanel'
 
-type Panel = { kind: 'visit'; id: string } | { kind: 'handle' } | { kind: 'log' } | null
+type Panel = { kind: 'visit'; id: string } | { kind: 'cleaner'; id: string } | { kind: 'handle' } | { kind: 'log' } | null
 
 export function App() {
   const { error, data, selectedDate } = useAppState()
@@ -36,6 +37,10 @@ export function App() {
       <TopBar
         logOpen={panel?.kind === 'log'}
         logCount={eventsForDate(data.log, selectedDate).length}
+        onReset={() => {
+          setPanel(null)
+          setQueue([])
+        }}
         onToggleLog={() => setPanel((p) => (p?.kind === 'log' ? null : { kind: 'log' }))}
       />
       <div className="flex items-start">
@@ -56,6 +61,7 @@ export function App() {
             <Timeline
               selectedVisitId={selectedVisitId}
               onSelectVisit={(id) => setPanel(id ? { kind: 'visit', id } : null)}
+              onShowCleaner={(id) => setPanel({ kind: 'cleaner', id })}
             />
           </div>
           <p className="mt-3 text-xs text-slate-500">
@@ -66,6 +72,7 @@ export function App() {
         {panel && (
           <aside className="sticky top-0 h-screen w-[26rem] shrink-0 self-start border-l border-slate-200 bg-white shadow-lg">
             {panel.kind === 'visit' && !visitGone && <VisitPanel visitId={panel.id} onClose={close} />}
+            {panel.kind === 'cleaner' && <CleanerPanel cleanerId={panel.id} onClose={close} />}
             {panel.kind === 'handle' && (
               <HandlePanel
                 queue={queue}

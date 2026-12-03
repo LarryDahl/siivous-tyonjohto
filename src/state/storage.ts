@@ -1,16 +1,20 @@
 import { createInitialState, type StoreState } from './reducer'
 
 export const STORAGE_KEY = 'siivous-tyonjohto:state'
-const STORAGE_VERSION = 1
+/** Nosta aina, kun tallennetun tilan rakenne muuttuu: vanha tila hylätään. */
+export const SCHEMA_VERSION = 2
 
 type ReadableStorage = Pick<Storage, 'getItem'>
 type WritableStorage = Pick<Storage, 'setItem'>
+type RemovableStorage = Pick<Storage, 'removeItem'>
 
 /** Palauttaa selaimen localStorage-olion tai null, jos se ei ole käytettävissä. */
 function defaultStorage(): Storage | null {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage
-  } catch {
+  } catch (e) {
+    // Esim. Braven Shields tai Chromen evästeasetukset estävät localStorage-käytön.
+    console.warn('localStorage ei ole käytettävissä, käytetään muistissa olevaa tilaa.', e)
     return null
   }
 }
@@ -53,20 +57,35 @@ function isValidState(x: unknown): x is StoreState {
   const absenceOk = d.absences.every(
     (a) => isObject(a) && typeof a.cleanerId === 'string' && typeof a.date === 'string',
   )
-  return d.cleaners.length > 0 && cleanerOk && customerOk && visitOk && absenceOk
+  const logOk = d.log.every((e) => isObject(e) && typeof e.timestamp === 'string' && typeof e.type === 'string')
+  return d.cleaners.length > 0 && cleanerOk && customerOk && visitOk && absenceOk && logOk
 }
 
-/** Lataa tallennetun tilan; puuttuessa tai rikkinäisenä palauttaa demodatan. */
+/** Lataa tallennetun tilan; puuttuessa, vanhana tai rikkinäisenä palauttaa demodatan. */
 export function loadState(storage: ReadableStorage | null = defaultStorage()): StoreState {
+  let raw: string | null | undefined
   try {
-    const raw = storage?.getItem(STORAGE_KEY)
-    if (!raw) return createInitialState()
+    raw = storage?.getItem(STORAGE_KEY)
+  } catch (e) {
+    console.warn('Tallennetun tilan lukeminen epäonnistui, käytetään demodataa.', e)
+    return createInitialState()
+  }
+  if (!raw) return createInitialState()
+  try {
     const parsed: unknown = JSON.parse(raw)
-    if (!isObject(parsed) || parsed.version !== STORAGE_VERSION || !isValidState(parsed.state)) {
+    if (!isObject(parsed) || parsed.schemaVersion !== SCHEMA_VERSION) {
+      console.warn(
+        `Tallennettu tila hylätty: schemaVersion ${isObject(parsed) ? String(parsed.schemaVersion) : '?'} ≠ ${SCHEMA_VERSION}. Käytetään demodataa.`,
+      )
+      return createInitialState()
+    }
+    if (!isValidState(parsed.state)) {
+      console.warn('Tallennettu tila hylätty: rakenne ei kelpaa. Käytetään demodataa.')
       return createInitialState()
     }
     return { ...parsed.state, error: null }
-  } catch {
+  } catch (e) {
+    console.warn('Tallennettu tila hylätty: JSON ei kelpaa. Käytetään demodataa.', e)
     return createInitialState()
   }
 }
@@ -76,9 +95,22 @@ export function saveState(state: StoreState, storage: WritableStorage | null = d
   try {
     if (!storage) return false
     const persisted = { data: state.data, selectedDate: state.selectedDate }
-    storage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, state: persisted }))
+    storage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, state: persisted }))
     return true
-  } catch {
+  } catch (e) {
+    console.warn('Tilan tallennus epäonnistui, jatketaan muistissa olevalla tilalla.', e)
+    return false
+  }
+}
+
+/** Poistaa tallennetun tilan kokonaan (Palauta demodata). */
+export function clearState(storage: RemovableStorage | null = defaultStorage()): boolean {
+  try {
+    if (!storage) return false
+    storage.removeItem(STORAGE_KEY)
+    return true
+  } catch (e) {
+    console.warn('Tallennetun tilan poisto epäonnistui.', e)
     return false
   }
 }

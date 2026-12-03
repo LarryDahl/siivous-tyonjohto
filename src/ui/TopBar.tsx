@@ -6,9 +6,11 @@ interface Props {
   logOpen: boolean
   logCount: number
   onToggleLog: () => void
+  /** Kutsutaan demodatan palautuksen yhteydessä (sulkee paneelit). */
+  onReset: () => void
 }
 
-export function TopBar({ logOpen, logCount, onToggleLog }: Props) {
+export function TopBar({ logOpen, logCount, onToggleLog, onReset }: Props) {
   const { selectedDate } = useAppState()
   const { selectDate, resetDemo } = useAppActions()
 
@@ -47,10 +49,23 @@ export function TopBar({ logOpen, logCount, onToggleLog }: Props) {
       </button>
       <button
         type="button"
-        onClick={resetDemo}
+        onClick={() => {
+          resetDemo('terve')
+          onReset()
+        }}
         className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
       >
         Palauta demodata
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          resetDemo('sairas')
+          onReset()
+        }}
+        className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+      >
+        Palauta: Aino sairastunut
       </button>
     </header>
   )

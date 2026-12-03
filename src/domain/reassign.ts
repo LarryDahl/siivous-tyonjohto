@@ -94,7 +94,12 @@ export function markAbsent(
   const visits = state.visits.map((v) => {
     if (v.cleanerId !== cleanerId || v.date !== date || v.status === 'valmis') return v
     released++
-    return { ...withoutProposals(v), cleanerId: null, status: 'vaatii_toimenpiteitä' as const }
+    return {
+      ...withoutProposals(v),
+      cleanerId: null,
+      status: 'vaatii_toimenpiteitä' as const,
+      originalCleanerId: cleanerId,
+    }
   })
 
   return {
@@ -105,6 +110,45 @@ export function markAbsent(
       state,
       'sairastuminen',
       `${cleaner.name} poissa ${formatDateFi(date)}${date.slice(0, 4)}: ${released} käyntiä vaatii toimenpiteitä.`,
+      timestamp,
+      { date },
+    ),
+  }
+}
+
+/**
+ * Perii poissaolon annetulta päivältä. Käsittelemättömät käynnit (status
+ * 'vaatii_toimenpiteitä'), jotka irrotettiin tältä siivoojalta, palautuvat
+ * hänelle. Jo käsitellyt käynnit (korvaaja asetettu tai siirtoehdotus) säilyvät.
+ */
+export function cancelAbsence(
+  state: AppState,
+  cleanerId: string,
+  date: string,
+  timestamp: string = nowIso(),
+): AppState {
+  const cleaner = state.cleaners.find((c) => c.id === cleanerId)
+  if (!cleaner) throw new Error(`Tuntematon siivooja: ${cleanerId}`)
+  if (!state.absences.some((a) => a.cleanerId === cleanerId && a.date === date)) {
+    throw new Error(`${cleaner.name} ei ole merkitty poissaolevaksi tälle päivälle.`)
+  }
+  let restored = 0
+  const visits = state.visits.map((v) => {
+    if (v.cleanerId !== null || v.date !== date || v.originalCleanerId !== cleanerId) return v
+    if (v.status !== 'vaatii_toimenpiteitä') return v
+    restored++
+    const copy = withoutProposals(v)
+    delete copy.originalCleanerId
+    return { ...copy, cleanerId, status: 'suunniteltu' as const }
+  })
+  return {
+    ...state,
+    absences: state.absences.filter((a) => !(a.cleanerId === cleanerId && a.date === date)),
+    visits,
+    log: withLog(
+      state,
+      'poissaolo_peruttu',
+      `${cleaner.name}: poissaolo ${formatDateFi(date)}${date.slice(0, 4)} peruttu, ${restored} käyntiä palautui.`,
       timestamp,
       { date },
     ),

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { DEMO_DATES } from '../data/demoData'
 import { formatDateFi } from '../domain/reassign'
 import { evaluateDay } from '../domain/travel'
 import { formatDuration } from '../domain/duration'
@@ -17,17 +18,19 @@ const GRID_BG =
 interface Props {
   selectedVisitId: string | null
   onSelectVisit: (id: string | null) => void
+  onShowCleaner: (id: string) => void
 }
 
-export function Timeline({ selectedVisitId, onSelectVisit }: Props) {
+export function Timeline({ selectedVisitId, onSelectVisit, onShowCleaner }: Props) {
   const { data, selectedDate } = useAppState()
-  const { markAbsent } = useAppActions()
-  const [confirming, setConfirming] = useState<Cleaner | null>(null)
+  const { markAbsent, cancelAbsence } = useAppActions()
+  const [confirming, setConfirming] = useState<{ cleaner: Cleaner; week: boolean } | null>(null)
 
   const customerById = useMemo(() => new Map(data.customers.map((c) => [c.id, c])), [data.customers])
   const dayVisits = useMemo(() => data.visits.filter((v) => v.date === selectedDate), [data.visits, selectedDate])
   const unassigned = dayVisits.filter((v) => v.cleanerId === null)
-  const isAbsent = (id: string) => data.absences.some((a) => a.cleanerId === id && a.date === selectedDate)
+  const isAbsentOn = (id: string, date: string) => data.absences.some((a) => a.cleanerId === id && a.date === date)
+  const isAbsent = (id: string) => isAbsentOn(id, selectedDate)
 
   return (
     <div className="min-w-[900px] rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -79,7 +82,14 @@ export function Timeline({ selectedVisitId, onSelectVisit }: Props) {
             label={
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-slate-900">{cleaner.name}</span>
+                  <RowMenu
+                    cleanerName={cleaner.name}
+                    alreadyAbsent={absent}
+                    onMarkAbsent={() => setConfirming({ cleaner, week: false })}
+                    onMarkAbsentWeek={() => setConfirming({ cleaner, week: true })}
+                    onCancelAbsence={() => cancelAbsence(cleaner.id, selectedDate)}
+                    onShowInfo={() => onShowCleaner(cleaner.id)}
+                  />
                   {absent && (
                     <span className="rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-medium text-red-800">
                       Poissa
@@ -102,31 +112,32 @@ export function Timeline({ selectedVisitId, onSelectVisit }: Props) {
             onSelectVisit={onSelectVisit}
             cleaner={cleaner}
             tone={absent ? 'absent' : 'normal'}
-            menu={
-              <RowMenu
-                cleanerName={cleaner.name}
-                alreadyAbsent={absent}
-                onMarkAbsent={() => setConfirming(cleaner)}
-              />
-            }
           />
         )
       })}
 
       {confirming && (
         <ConfirmModal
-          title={`Merkitäänkö ${confirming.name} poissaolevaksi?`}
+          title={`Merkitäänkö ${confirming.cleaner.name} poissaolevaksi?`}
           confirmLabel="Merkitse poissaolevaksi"
           onCancel={() => setConfirming(null)}
           onConfirm={() => {
-            markAbsent(confirming.id, selectedDate)
+            const dates = confirming.week ? DEMO_DATES.filter((d) => !isAbsentOn(confirming.cleaner.id, d)) : [selectedDate]
+            for (const d of dates) markAbsent(confirming.cleaner.id, d)
             setConfirming(null)
           }}
         >
-          <p>
-            {confirming.name} merkitään poissaolevaksi päivälle {formatDateFi(selectedDate)}2026.{' '}
-            {countVisits(dayVisits, confirming.id)} käyntiä irrotetaan ja ne siirtyvät riville ”Ilman tekijää”.
-          </p>
+          {confirming.week ? (
+            <p>
+              {confirming.cleaner.name} merkitään poissaolevaksi koko viikoksi (ma–pe). Kaikki hänen viikon
+              käyntinsä irrotetaan ja ne siirtyvät riville ”Ilman tekijää”. Hälytyspalkki näyttää yhden päivän kerrallaan.
+            </p>
+          ) : (
+            <p>
+              {confirming.cleaner.name} merkitään poissaolevaksi päivälle {formatDateFi(selectedDate)}2026.{' '}
+              {countVisits(dayVisits, confirming.cleaner.id)} käyntiä irrotetaan ja ne siirtyvät riville ”Ilman tekijää”.
+            </p>
+          )}
         </ConfirmModal>
       )}
     </div>

@@ -5,6 +5,7 @@ import { eventsForDate } from './exceptions'
 
 const TYPE_LABEL: Record<LogEventType, string> = {
   huomio: 'Huomio',
+  poissaolo_peruttu: 'Poissaolo peruttu',
   sairastuminen: 'Poissaolo',
   siirto_ehdotettu: 'Siirtoehdotus',
   siirto_hyvaksytty: 'Siirto hyväksytty',

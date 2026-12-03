@@ -10,10 +10,10 @@ Kotisiivouksessa sairastumiset selviävät aamulla, kun asiakkaat odottavat jo s
 
 ## Kokeile demoa (5 askelta)
 
-Sovellus avautuu tiistaihin 8.12.2026. Jos selaimessa on vanha tila, paina ensin **Palauta demodata**.
+Sovellus avautuu tiistaihin 8.12.2026. Jos selaimessa on vanha tila, paina ensin **Palauta demodata**. **Palauta: Aino sairastunut** aloittaa suoraan tilanteesta, jossa Aino on poissa ja hänen neljä käyntiään odottavat käsittelyä (voit hypätä askeleeseen 3).
 
 1. **Aikajana.** Katso päivän aikajanaa: 10 siivoojaa, käynnit palkkeina ja siirtymät ohuina harmaina palkkeina. Klikkaa käyntiä, niin sivupaneeliin aukeavat asiakkaan tiedot, avain ja käyntihistoria.
-2. **Aino sairastuu.** Avaa Ainon rivin ⋯-valikko ja valitse **Merkitse poissaolevaksi tälle päivälle**. Vahvista modaalissa. Ainon neljä käyntiä siirtyvät riville *Ilman tekijää*, ja ylös tulee hälytyspalkki.
+2. **Aino sairastuu.** Klikkaa Ainon nimeä ja valitse **Merkitse poissaolevaksi tälle päivälle**. Vahvista modaalissa. Ainon neljä käyntiä siirtyvät riville *Ilman tekijää*, ja ylös tulee hälytyspalkki.
 3. **Käsittele.** Paina hälytyspalkin **Käsittele**-painiketta. Jokaiselle käynnille näytetään kolme parasta korvaajaa pisteineen ja perusteluineen. Avaa myös *Miksi muut eivät käy?*.
 4. **Hyväksy ehdotukset.** Paina **Hyväksy** parhaalle ehdokkaalle. Aikajana päivittyy heti, ja loput ehdotukset lasketaan uudelleen. Jokaisen ratkaisun jälkeen aukeaa asiakasviestin luonnos. Voit muokata sitä ja painaa **Merkitse lähetetyksi**. Mitään ei lähetetä oikeasti.
 5. **Lemmikkikäynti.** Yhdelle käynnille ei löydy ketään, koska asiakkaalla on lemmikki ja kaikki lemmikkejä sietävät siivoojat ovat varattuja. Sovellus kertoo syyn ja ehdottaa kahta vaihtoehtoista aikaa. Valitse toinen, jolloin käynti muuttuu keltaiseksi (*siirto ehdotettu*). Lopuksi hälytyspalkki muuttuu yhteenvedoksi ja **Loki** näyttää päivän tapahtumat.

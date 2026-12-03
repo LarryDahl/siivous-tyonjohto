@@ -408,4 +408,7 @@ export function generateDemoData(seed: number = DEMO_SEED): DemoData {
   return { cleaners, customers, visits, visitHistory, absences: [], log }
 }
 
-export const demoData: DemoData = generateDemoData()
+/** Palauttaa joka kutsulla täysin uuden demotilan (ei jaettua oliota). */
+export function createDemoState(): DemoData {
+  return generateDemoData()
+}

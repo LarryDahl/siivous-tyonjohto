@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { AINO_ID, DEMO_TUESDAY, generateDemoData } from '../data/demoData'
 import { suggestForVisit } from '../domain/reassign'
 import { appReducer, createInitialState } from './reducer'
-import { loadState, saveState, STORAGE_KEY } from './storage'
+import { loadState, saveState, SCHEMA_VERSION, STORAGE_KEY } from './storage'
 
 const TS = '2026-12-08T06:30:00'
 
@@ -88,14 +88,16 @@ describe('localStorage-tallennus', () => {
 
   it.each([
     ['rikkinäinen JSON', '{ei json'],
-    ['väärä muoto', JSON.stringify({ version: 1, state: { foo: 1 } })],
-    ['väärä versio', JSON.stringify({ version: 99, state: createInitialState() })],
+    ['väärä muoto', JSON.stringify({ schemaVersion: SCHEMA_VERSION, state: { foo: 1 } })],
+    ['vanha muoto (version: 1, ei schemaVersionia)', JSON.stringify({ version: 1, state: { selectedDate: '2026-12-08', data: generateDemoData() } })],
+    ['puuttuva schemaVersion', JSON.stringify({ state: createInitialState() })],
+    ['väärä versio', JSON.stringify({ schemaVersion: 99, state: createInitialState() })],
     ['null', 'null'],
     ['taulukko', '[]'],
     [
       'rikkinäinen käynti',
       JSON.stringify({
-        version: 1,
+        schemaVersion: SCHEMA_VERSION,
         state: { selectedDate: '2026-12-08', data: { ...generateDemoData(), visits: [{ id: 1 }] } },
       }),
     ],

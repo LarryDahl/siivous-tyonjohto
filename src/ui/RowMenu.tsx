@@ -4,10 +4,20 @@ interface Props {
   cleanerName: string
   alreadyAbsent: boolean
   onMarkAbsent: () => void
+  onMarkAbsentWeek: () => void
+  onCancelAbsence: () => void
+  onShowInfo: () => void
 }
 
-/** Siivoojan rivin toimintovalikko. */
-export function RowMenu({ cleanerName, alreadyAbsent, onMarkAbsent }: Props) {
+/** Siivoojan nimi, jonka klikkaus avaa toimintovalikon. */
+export function RowMenu({
+  cleanerName,
+  alreadyAbsent,
+  onMarkAbsent,
+  onMarkAbsentWeek,
+  onCancelAbsence,
+  onShowInfo,
+}: Props) {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -19,6 +29,21 @@ export function RowMenu({ cleanerName, alreadyAbsent, onMarkAbsent }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
+  const item = (label: string, action: () => void, disabled = false) => (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={disabled}
+      onClick={() => {
+        setOpen(false)
+        action()
+      }}
+      className="block w-full px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-white"
+    >
+      {label}
+    </button>
+  )
+
   return (
     <div className="relative">
       <button
@@ -27,29 +52,26 @@ export function RowMenu({ cleanerName, alreadyAbsent, onMarkAbsent }: Props) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-8 w-8 items-center justify-center rounded-md text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+        className="rounded px-1 -mx-1 text-sm font-semibold text-slate-900 hover:bg-slate-100"
       >
-        ⋯
+        {cleanerName} <span className="text-slate-400">▾</span>
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
           <div
             role="menu"
-            className="absolute right-0 top-9 z-30 w-64 rounded-md border border-slate-200 bg-white py-1 shadow-lg"
+            className="absolute left-0 top-7 z-30 w-72 rounded-md border border-slate-200 bg-white py-1 shadow-lg"
           >
-            <button
-              type="button"
-              role="menuitem"
-              disabled={alreadyAbsent}
-              onClick={() => {
-                setOpen(false)
-                onMarkAbsent()
-              }}
-              className="block w-full px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-white"
-            >
-              {alreadyAbsent ? 'Poissa tällä päivällä' : 'Merkitse poissaolevaksi tälle päivälle'}
-            </button>
+            {item('Näytä työntekijän tiedot', onShowInfo)}
+            <div className="my-1 border-t border-slate-100" />
+            {item(
+              alreadyAbsent ? 'Poissa tällä päivällä' : 'Merkitse poissaolevaksi tälle päivälle',
+              onMarkAbsent,
+              alreadyAbsent,
+            )}
+            {item('Merkitse poissaolevaksi koko viikoksi (ma–pe)', onMarkAbsentWeek)}
+            {item('Peru poissaolo tältä päivältä', onCancelAbsence, !alreadyAbsent)}
           </div>
         </>
       )}
