@@ -2,6 +2,11 @@
 
 Demo kotisiivousyrityksen työnjohtajalle. Kaikki data on kuvitteellista.
 
+## Linkit
+
+- **Demo:** [TÄYDENNÄ: Vercel-osoite]. Kirjautumista ei ole, joten käyttäjätunnusta tai salasanaa ei tarvita. Kaikki data on kuvitteellista.
+- **Lähdekoodi:** [TÄYDENNÄ: GitHub-repon osoite]
+
 ## Mikä ongelma ratkaistaan
 
 Kotisiivouksessa sairastumiset selviävät aamulla, kun asiakkaat odottavat jo siivoojaa. Työnjohtaja joutuu käymään käsin läpi, kuka ehtii, ketä asiakas sietää ja kenellä on avain. Demo ehdottaa jokaiselle käynnille parhaan korvaajan perusteluineen ja luonnostelee asiakasviestin, jolloin uudelleenjako onnistuu alle tunnissa. Jos korvaajaa ei ole, demo ehdottaa kahta vaihtoehtoista aikaa.
@@ -42,9 +47,11 @@ npm run preview  # esikatsele tuotantobuild
 
 [TÄYDENNÄ: omat perustelut valinnoille ja se, mitä jätit tarkoituksella pois]
 
+Jos sivu ei käynnisty selaimessa (esim. konsolissa `ERR_BLOCKED_BY_CLIENT`), jokin selainlaajennus estää skriptit. Kokeile incognito-ikkunaa tai poista laajennus käytöstä.
+
 ## Testaus
 
-`npm test` ajaa Vitest-testit (107 kpl). Ne kattavat:
+`npm test` ajaa Vitest-testit (124 kpl). Ne kattavat:
 
 - **Demodata:** deterministisyys, määrät (10 siivoojaa, 50 asiakasta), ma–pe-päivät, ettei yhdelläkään ole päällekkäisiä käyntejä, ettei kenenkään työaika ylitä 480 min, ja että lemmikkiasiakkailla käy vain lemmikit sietävä siivooja.
 - **Siirtymät ja pisteytys:** jokainen ehdoton rajoite, rajatapaus 480 min (sallittu) ja 485 min (hylätty), siirtymien vaikutus aikaikkunaan, pisteytyksen osat ja järjestys sekä demotilanteen lemmikkikäynti ilman ehdokasta.
