@@ -4,14 +4,14 @@ Demo kotisiivousyrityksen työnjohtajalle. Kaikki data on kuvitteellista.
 
 ## Linkit
 
-- **Demo:** [TÄYDENNÄ: Vercel-osoite]. Kirjautumista ei ole, joten käyttäjätunnusta tai salasanaa ei tarvita. Kaikki data on kuvitteellista.
-- **Lähdekoodi:** [TÄYDENNÄ: GitHub-repon osoite]
+- **Demo:** [TÄYDENNÄ: linkki]. Kirjautumista ei ole, joten käyttäjätunnusta tai salasanaa ei tarvita. Kaikki data on kuvitteellista.
+- **Lähdekoodi:** [TÄYDENNÄ: linkki]
 
 ## Mikä ongelma ratkaistaan
 
 Kotisiivouksessa sairastumiset selviävät aamulla, kun asiakkaat odottavat jo siivoojaa. Työnjohtaja joutuu käymään käsin läpi, kuka ehtii, ketä asiakas sietää ja kenellä on avain. Demo ehdottaa jokaiselle käynnille parhaan korvaajan perusteluineen ja luonnostelee asiakasviestin, jolloin uudelleenjako onnistuu alle tunnissa. Jos korvaajaa ei ole, demo ehdottaa kahta vaihtoehtoista aikaa.
 
-[TÄYDENNÄ: oma kuvaus ongelmasta ja kenelle demo on tarkoitettu]
+Kotisiivouksessa siivooja ilmoittaa sairastumisestaan usein aamulla, ja hänen ensimmäinen käyntinsä alkaa tunnin tai kahden päästä. Työnjohtajan on löydettävä jokaiselle käynnille korvaaja, jolla on aikaa, joka ehtii kohteeseen, jolle ei kerry ylityötä ja joka sopii asiakkaalle (lemmikit, avaimen sijainti, tuttu siivooja), ja kerrottava muutoksista asiakkaille. Demo tekee tästä yhden ohjatun työnkulun: poissaolon merkitseminen, perustellut korvaajaehdotukset, vaihtoehtoiset ajat silloin kun korvaajaa ei löydy, asiakasviestien luonnokset ja tapahtumaloki.
 
 ## Kokeile demoa (5 askelta)
 
@@ -45,7 +45,14 @@ npm run preview  # esikatsele tuotantobuild
 - **Siirtymämalli.** Linnuntie × 1.4 / 20 km/h + 5 min, pyöristettynä ylöspäin viiteen minuuttiin. Päivä alkaa ja päättyy siivoojan kotialueelta.
 - **Demodatan poikkeus.** Ainon tiistaissa on neljä 90 minuutin käyntiä: neljä 2 h käyntiä ja siirtymät ylittäisivät 480 minuutin rajan.
 
-[TÄYDENNÄ: omat perustelut valinnoille ja se, mitä jätit tarkoituksella pois]
+Perustelut:
+
+- **Ei backendiä.** Tila on selaimessa (localStorage). Demossa ei ole ylläpidettävää palvelinta, arvioijat eivät sotke toistensa dataa, eikä demolla ole yhteyksiä ulkoisiin järjestelmiin.
+- **Domain-kerros.** Liiketoimintalogiikka on erillisessä domain-kerroksessa puhtaina funktioina ilman React-riippuvuuksia. Se on testattavissa erikseen ja siirrettävissä esimerkiksi backendiin.
+- **Rajoitteet ja pisteytys erikseen.** Ehdokas hylätään, jos hän on poissa, ei ehdi siirtymineen tai jos hänelle kertyisi ylityötä (yli 8 h), tai jos asiakkaalla on lemmikki ja siivooja ei voi työskennellä lemmikkien kanssa. Jäljelle jäävät pisteytetään siirtymän (40), tuttuuden (30), avaimen sijainnin (20) ja kuormituksen tasaisuuden (10) perusteella.
+- **Näkyvät perustelut.** Ehdotukset perustellaan näkyvästi, ja myös hylkäyksen syyt näytetään. Työnjohtaja tekee päätöksen itse, ja hänen on voitava luottaa ehdotuksiin.
+- **Uudelleenlaskenta.** Ehdotukset lasketaan uudelleen jokaisen hyväksynnän jälkeen, koska yksi hyväksyntä muuttaa muiden siivoojien vapaata aikaa.
+- **Deterministinen demodata.** Siihen on rakennettu valmis tilanne, jossa näkyvät sekä onnistunut uudelleenjako että tapaus, jossa korvaajaa ei löydy.
 
 Jos sivu ei käynnisty selaimessa (esim. konsolissa `ERR_BLOCKED_BY_CLIENT`), jokin selainlaajennus estää skriptit. Kokeile incognito-ikkunaa tai poista laajennus käytöstä.
 
@@ -61,18 +68,24 @@ Jos sivu ei käynnisty selaimessa (esim. konsolissa `ERR_BLOCKED_BY_CLIENT`), jo
 
 Käyttöliittymäkomponentteja ei testata automaattisesti.
 
+Regressiotestit varmistavat, että domain-funktiot eivät muokkaa syötettään (testi ajetaan syvästi jäädytetyllä datalla) ja että demodatan palautus palauttaa alkutilanteen. Selaimeen tallennettu tila on versioitu ja validoidaan latauksen yhteydessä, jotta sovelluksen vanha tai rikkinäinen tila ei voi rikkoa demoa. Demo vaatii JavaScriptin; esimerkiksi NoScript-laajennus estää sen toiminnan.
+
 ## Keskeneräistä ja jatkokehitys
 
-- **Toistuvat sopimukset.** Käynnit ovat nyt yhden viikon demodataa. Toistuvia sopimuksia ja viikkojen rakentamista ei ole.
-- **Käyntien venyminen kesken päivän.** Jos käynti venyy, seuraavien käyntien aikataulua ei päivitetä.
-- **Oikea reititys.** Sovelluksessa on yksi näkymä, ei URL-osoitteita eri päiville tai käynneille.
-- **Tietoturva.** Avainkoodeja ei ole demossa. Oikeassa tuotteessa ne salattaisiin ja näytettäisiin vain käynnin ajan.
-- **Käyttäjäroolit ja kirjautuminen.** Demossa ei ole kirjautumista eikä rooleja.
-- **Siivoojan mobiilinäkymä.** Näkymä on tehty työnjohtajan läppärille (vähintään 1280 px).
-- **Todellinen viestien lähetys.** Viestiluonnokset ovat vain luonnoksia, ja "Merkitse lähetetyksi" kirjaa pelkän merkinnän.
+Tärkeysjärjestyksessä:
 
-[TÄYDENNÄ: oma priorisointi jatkokehitykselle]
+1. **Kytkentä oikeaan toiminnanohjausjärjestelmään ja käyttäjäroolit.** Ilman niitä demo ei ole käyttökelpoinen.
+2. **Käynnin venyminen kesken päivän** ja siitä seuraavat myöhästymiset. Tämä on poissaoloja yleisempi poikkeus.
+3. **Avainhallinnan tietoturva:** avainkoodit salattuina ja näkyvissä vain käynnin ajan.
+4. **Asiakasviestien todellinen lähetys** ja asiakkaan vastauksen käsittely. Nyt viestit ovat luonnoksia, ja "Merkitse lähetetyksi" kirjaa pelkän merkinnän.
+5. **Oikea reititys** linnuntie-arvion sijaan sekä **siivoojan mobiilinäkymä.** Näkymä on nyt tehty työnjohtajan läppärille (vähintään 1280 px).
+
+Lisäksi: toistuvia sopimuksia ei ole (käynnit ovat yhden viikon demodataa), eikä sovelluksessa ole URL-osoitteita eri päiville tai käynneille.
+
+## Ajankäyttö
+
+Demoon käytettiin noin 2 tuntia.
 
 ## Lisenssi ja tekijä
 
-[TÄYDENNÄ]
+MIT-lisenssi, ks. [LICENSE](LICENSE). Tekijä: Lauri Laaksonen.
