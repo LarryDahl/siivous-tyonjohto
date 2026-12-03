@@ -45,4 +45,15 @@ describe('evaluateDay', () => {
   it('tyhjä päivä ei sisällä työaikaa', () => {
     expect(evaluateDay(cleaner, []).workMinutes).toBe(0)
   })
+
+  it('sisäkkäinen käynti: pidempi käynti määrää vapautumisen ja päivän päättymisen', () => {
+    const here = { x: 0, y: 0 }
+    const ev = evaluateDay(cleaner, [
+      { location: here, start: 540, end: 1020 }, // 09:00–17:00
+      { location: here, start: 600, end: 630 }, // sisäkkäin, alkaa myöhemmin
+    ])
+    expect(ev.violations).toContain('käynnit menevät päällekkäin')
+    // paluumatka alkaa vasta klo 17:00, joten työpäivä ylittyy (ei klo 10:30 + paluu)
+    expect(ev.violations).toContain('työpäivä päättyy liian myöhään')
+  })
 })

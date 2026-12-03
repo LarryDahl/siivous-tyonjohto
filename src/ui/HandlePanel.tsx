@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { DEMO_DATES } from '../data/demoData'
 import {
   customerMessageDraft,
   formatDateFi,
@@ -102,7 +103,7 @@ function VisitCard({
   // Ehdotukset lasketaan aina nykyisestä tilasta, joten aiemmat hyväksynnät huomioidaan.
   const { candidates, rejected } = useMemo(() => suggestForVisit(data, visit.id), [data, visit.id])
   const alternatives = useMemo(
-    () => (candidates.length === 0 ? suggestAlternativeTimes(data, visit.id) : []),
+    () => (candidates.length === 0 ? suggestAlternativeTimes(data, visit.id, DEMO_DATES) : []),
     [data, visit.id, candidates.length],
   )
   const top = candidates.slice(0, 3)

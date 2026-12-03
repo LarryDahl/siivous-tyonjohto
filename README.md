@@ -58,7 +58,7 @@ Jos sivu ei käynnisty selaimessa (esim. konsolissa `ERR_BLOCKED_BY_CLIENT`), jo
 
 ## Testaus
 
-`npm test` ajaa Vitest-testit (124 kpl). Ne kattavat:
+`npm test` ajaa Vitest-testit (137 kpl). Ne kattavat:
 
 - **Demodata:** deterministisyys, määrät (10 siivoojaa, 50 asiakasta), ma–pe-päivät, ettei yhdelläkään ole päällekkäisiä käyntejä, ettei kenenkään työaika ylitä 480 min, ja että lemmikkiasiakkailla käy vain lemmikit sietävä siivooja.
 - **Siirtymät ja pisteytys:** jokainen ehdoton rajoite, rajatapaus 480 min (sallittu) ja 485 min (hylätty), siirtymien vaikutus aikaikkunaan, pisteytyksen osat ja järjestys sekä demotilanteen lemmikkikäynti ilman ehdokasta.

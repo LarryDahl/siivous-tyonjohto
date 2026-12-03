@@ -82,8 +82,8 @@ export interface Visit {
   status: VisitStatus
   /** Asiakkaalle ehdotetut vaihtoehtoiset ajat (status 'siirto_ehdotettu'). */
   proposals?: RescheduleOption[]
-  /** Siivooja, jolta käynti irrotettiin poissaolon vuoksi (poissaolon peruminen palauttaa sen). */
-  originalCleanerId?: string
+  /** Siivoojat, joilta käynti on irrotettu poissaolon vuoksi (poissaolon peruminen palauttaa käynnin sille, jonka poissaolo perutaan). */
+  releasedFrom?: string[]
 }
 
 /** Tuttuus: montako kertaa siivooja on käynyt asiakkaan luona. */

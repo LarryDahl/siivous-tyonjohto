@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { AINO_ID, DEMO_TUESDAY, generateDemoData } from '../data/demoData'
 import {
   assignVisit,
+  cancelAbsence,
   customerMessageDraft,
   markAbsent,
   proposeReschedule,
@@ -432,5 +433,61 @@ describe('proposeReschedule ja viestiluonnokset', () => {
   it('viestiä ei voi luoda käynnille, jolle ei ole tehty muutosta', () => {
     const s = state()
     expect(() => customerMessageDraft(s, 'v1')).toThrow(/ei ole viestiluonnosta/)
+  })
+})
+
+describe('koodikatselmoinnin korjaukset', () => {
+  const FRI = '2026-12-11'
+  const bothAbsent = (visits: Visit[]) =>
+    synth({
+      cleaners: [cleaner('a'), cleaner('b')],
+      customers: [customer('c1'), customer('c2')],
+      visits,
+      absences: [
+        { cleanerId: 'a', date: FRI },
+        { cleanerId: 'b', date: FRI },
+      ],
+    })
+
+  it('proposeReschedule hylkää valmiin käynnin ja käynnin, jolla on tekijä', () => {
+    const done: Visit = { ...visit('v1', 'c1', 'a', '2026-12-08', 600, 720), status: 'valmis' }
+    const opt = { date: '2026-12-09', start: 600, end: 720, cleanerId: 'b', cleanerName: 'B', score: 50, reasons: [] }
+    const s = synth({ cleaners: [cleaner('a'), cleaner('b')], visits: [done] })
+    expect(() => proposeReschedule(s, 'v1', opt, TS)).toThrow(/Valmiille/)
+    const planned = synth({ cleaners: [cleaner('a'), cleaner('b')], visits: [visit('v1', 'c1', 'a', '2026-12-08', 600, 720)] })
+    expect(() => proposeReschedule(planned, 'v1', opt, TS)).toThrow(/ei ole tekijää/)
+    expect(planned.visits[0].cleanerId).toBe('a') // ei muutu
+  })
+
+  it('vaihtoehtoiset ajat eivät osu asiakkaan toiseen käyntiin, ja siirtoehdotus hylkää sellaisen', () => {
+    const s = bothAbsent([visit('v1', 'c1', null, FRI, 720, 840), visit('v2', 'c1', 'a', '2026-12-14', 720, 840)])
+    for (const o of suggestAlternativeTimes(s, 'v1')) {
+      const overlaps = o.date === '2026-12-14' && o.start < 840 && 720 < o.end
+      expect(overlaps).toBe(false)
+    }
+    const clash = { date: '2026-12-14', start: 780, end: 900, cleanerId: 'b', cleanerName: 'B', score: 50, reasons: [] }
+    expect(() => proposeReschedule(s, 'v1', clash, TS)).toThrow(/asiakkaalla on jo käynti/)
+  })
+
+  it('allowedDates rajaa ehdotukset annettuihin päiviin', () => {
+    const s = bothAbsent([visit('v1', 'c1', null, FRI, 720, 840)])
+    const mon = suggestAlternativeTimes(s, 'v1', ['2026-12-14'])
+    expect(mon.length).toBeGreaterThan(0)
+    for (const o of mon) expect(o.date).toBe('2026-12-14')
+    expect(suggestAlternativeTimes(s, 'v1', [FRI])).toEqual([]) // viikon jälkeisiä päiviä ei sallittu
+  })
+
+  it('poissaolon peruminen palauttaa käynnin alkuperäiselle, vaikka korvaaja ehti sairastua', () => {
+    const D = '2026-12-08'
+    let s = synth({ cleaners: [cleaner('a'), cleaner('b')], visits: [visit('v1', 'c1', 'a', D, 600, 720)] })
+    s = markAbsent(s, 'a', D, TS)
+    s = assignVisit(s, 'v1', 'b', TS)
+    s = markAbsent(s, 'b', D, TS)
+    const v = s.visits[0]
+    expect(v.cleanerId).toBeNull()
+    expect(v.releasedFrom).toEqual(['a', 'b'])
+    const back = cancelAbsence(s, 'a', D, TS)
+    expect(back.visits[0]).toMatchObject({ cleanerId: 'a', status: 'suunniteltu' })
+    expect(back.visits[0].releasedFrom).toBeUndefined()
   })
 })

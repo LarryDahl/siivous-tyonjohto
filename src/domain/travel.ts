@@ -62,7 +62,8 @@ export function evaluateDay(cleaner: CleanerLimits, stops: Stop[]): DayEvaluatio
     }
     visitMin += s.end - s.start
     prevLoc = s.location
-    prevEnd = s.end
+    // Sisäkkäisessä käynnissä aiempi, pidempi käynti määrää, milloin siivooja vapautuu.
+    prevEnd = Math.max(prevEnd ?? s.end, s.end)
   }
   if (prevEnd !== null) {
     const back = travelMinutes(prevLoc, cleaner.home)

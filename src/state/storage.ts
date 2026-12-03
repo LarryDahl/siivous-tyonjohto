@@ -1,3 +1,4 @@
+import { AREAS } from '../domain/types'
 import { createInitialState, type StoreState } from './reducer'
 
 export const STORAGE_KEY = 'siivous-tyonjohto:state'
@@ -58,7 +59,43 @@ function isValidState(x: unknown): x is StoreState {
     (a) => isObject(a) && typeof a.cleanerId === 'string' && typeof a.date === 'string',
   )
   const logOk = d.log.every((e) => isObject(e) && typeof e.timestamp === 'string' && typeof e.type === 'string')
-  return d.cleaners.length > 0 && cleanerOk && customerOk && visitOk && absenceOk && logOk
+  if (!(d.cleaners.length > 0 && cleanerOk && customerOk && visitOk && absenceOk && logOk)) return false
+  return referencesOk(d as unknown as StoreState['data'])
+}
+
+const VISIT_STATUSES = ['suunniteltu', 'vaatii_toimenpiteitä', 'siirto_ehdotettu', 'valmis']
+const LOG_TYPES = [
+  'huomio',
+  'sairastuminen',
+  'poissaolo_peruttu',
+  'siirto_ehdotettu',
+  'siirto_hyvaksytty',
+  'siirto_hylatty',
+  'korvaaja_asetettu',
+  'viesti_lahetetty',
+  'ei_korvaajaa',
+]
+
+/** Viittausten eheys ja sallitut arvot: sovellus käyttää näitä ilman tarkistuksia. */
+function referencesOk(d: StoreState['data']): boolean {
+  const cleaners = new Set(d.cleaners.map((c) => c.id))
+  const customers = new Set(d.customers.map((c) => c.id))
+  const keyOk = (k: unknown) =>
+    k === 'koodilukko' ||
+    k === 'asiakas_kotona' ||
+    k === 'toimisto' ||
+    (isObject(k) && typeof k.holderCleanerId === 'string' && cleaners.has(k.holderCleanerId))
+  return (
+    d.customers.every((c) => (AREAS as readonly string[]).includes(c.area) && keyOk(c.keyAccess)) &&
+    d.visits.every(
+      (v) =>
+        VISIT_STATUSES.includes(v.status) &&
+        customers.has(v.customerId) &&
+        (v.cleanerId === null || cleaners.has(v.cleanerId)),
+    ) &&
+    d.absences.every((a) => cleaners.has(a.cleanerId)) &&
+    d.log.every((e) => LOG_TYPES.includes(e.type))
+  )
 }
 
 /** Lataa tallennetun tilan; puuttuessa, vanhana tai rikkinäisenä palauttaa demodatan. */

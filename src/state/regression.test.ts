@@ -211,3 +211,29 @@ describe('poissaolon peruminen ja vaihtoehtoinen alkutilanne', () => {
     expect(appReducer(s, { type: 'reset', scenario: 'terve' }).data).toEqual(createDemoState())
   })
 })
+
+describe('tallennetun tilan viittausten eheys', () => {
+  const wrap = (mutate: (d: ReturnType<typeof createDemoState>) => void) => {
+    const data = clone(createDemoState())
+    mutate(data)
+    return JSON.stringify({ schemaVersion: SCHEMA_VERSION, state: { data, selectedDate: DEMO_TUESDAY } })
+  }
+  const storageOf = (raw: string) => ({ getItem: () => raw })
+
+  it.each([
+    ['käynnin asiakasta ei ole', (d: ReturnType<typeof createDemoState>) => void (d.visits[0].customerId = 'ei-ole')],
+    ['käynnin siivoojaa ei ole', (d: ReturnType<typeof createDemoState>) => void (d.visits[0].cleanerId = 'ei-ole')],
+    ['tuntematon käynnin status', (d: ReturnType<typeof createDemoState>) => void ((d.visits[0] as { status: string }).status = 'outo')],
+    ['tuntematon alue', (d: ReturnType<typeof createDemoState>) => void ((d.customers[0] as { area: string }).area = 'Mars')],
+    ['avaimen haltijaa ei ole', (d: ReturnType<typeof createDemoState>) => void (d.customers[0].keyAccess = { holderCleanerId: 'ei-ole' })],
+    ['poissaolon siivoojaa ei ole', (d: ReturnType<typeof createDemoState>) => void d.absences.push({ cleanerId: 'ei-ole', date: DEMO_TUESDAY })],
+    ['tuntematon lokityyppi', (d: ReturnType<typeof createDemoState>) => void ((d.log[0] as { type: string }).type = 'outo')],
+  ])('%s → demotila', (_name, mutate) => {
+    expect(loadState(storageOf(wrap(mutate)))).toEqual(createInitialState())
+  })
+
+  it('ehjä tila ladataan sellaisenaan', () => {
+    const raw = wrap(() => {})
+    expect(loadState(storageOf(raw)).data).toEqual(createDemoState())
+  })
+})

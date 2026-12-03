@@ -71,6 +71,12 @@ function withoutProposals(v: Visit): Visit {
   delete copy.proposals
   return copy
 }
+/** Onko asiakkaalla jo toinen käynti päällekkäin annetun ajan kanssa? */
+function customerBusy(state: AppState, visit: Visit, date: string, start: number, end: number): boolean {
+  return state.visits.some(
+    (v) => v.id !== visit.id && v.customerId === visit.customerId && v.date === date && v.start < end && start < v.end,
+  )
+}
 function replaceVisit(state: AppState, updated: Visit): Visit[] {
   return state.visits.map((v) => (v.id === updated.id ? updated : v))
 }
@@ -102,7 +108,7 @@ export function markAbsent(
       ...withoutProposals(v),
       cleanerId: null,
       status: 'vaatii_toimenpiteitä' as const,
-      originalCleanerId: cleanerId,
+      releasedFrom: [...new Set([...(v.releasedFrom ?? []), cleanerId])],
     }
   })
 
@@ -138,11 +144,11 @@ export function cancelAbsence(
   }
   let restored = 0
   const visits = state.visits.map((v) => {
-    if (v.cleanerId !== null || v.date !== date || v.originalCleanerId !== cleanerId) return v
+    if (v.cleanerId !== null || v.date !== date || !v.releasedFrom?.includes(cleanerId)) return v
     if (v.status !== 'vaatii_toimenpiteitä') return v
     restored++
     const copy = withoutProposals(v)
-    delete copy.originalCleanerId
+    delete copy.releasedFrom
     return { ...copy, cleanerId, status: 'suunniteltu' as const }
   })
   return {
@@ -218,7 +224,12 @@ export function assignVisit(
  * seuraavilta 1–3 arkipäivältä (sama kesto). Suosii samaa kellonaikaa,
  * tuttua siivoojaa ja aikaisempaa päivää. Jos ehdokkaita on, palauttaa tyhjän.
  */
-export function suggestAlternativeTimes(state: AppState, visitId: string): RescheduleOption[] {
+export function suggestAlternativeTimes(
+  state: AppState,
+  visitId: string,
+  /** Jos annettu, ehdotukset rajataan näihin päiviin (esim. käyttöliittymän näyttämä viikko). */
+  allowedDates?: readonly string[],
+): RescheduleOption[] {
   const visit = getVisit(state, visitId)
   if (rankReplacements(visit, state).candidates.length > 0) return []
 
@@ -229,9 +240,11 @@ export function suggestAlternativeTimes(state: AppState, visitId: string): Resch
   const best = new Map<string, Scored>() // päivä|siivooja → paras aika
 
   nextWeekdays(visit.date, 3).forEach((date, dayIndex) => {
+    if (allowedDates && !allowedDates.includes(date)) return
     const starts = new Set<number>([visit.start])
     for (let s = 7 * 60; s + duration <= 17 * 60; s += 15) starts.add(s)
     for (const start of starts) {
+      if (customerBusy(state, visit, date, start, start + duration)) continue
       const virtual: Visit = { ...visit, date, start, end: start + duration, cleanerId: null }
       const shift = start - visit.start
       for (const c of rankReplacements(virtual, state).candidates) {
@@ -295,9 +308,16 @@ export function proposeReschedule(
   timestamp: string = nowIso(),
 ): AppState {
   const visit = getVisit(state, visitId)
+  if (visit.status === 'valmis') throw new Error('Valmiille käynnille ei voi ehdottaa siirtoa.')
+  if (visit.cleanerId !== null) {
+    throw new Error('Siirtoa voi ehdottaa vain käynnille, jolla ei ole tekijää.')
+  }
   const options = Array.isArray(option) ? option : [option]
   if (options.length === 0) throw new Error('Siirtoehdotuksessa on oltava vähintään yksi vaihtoehto.')
   for (const o of options) {
+    if (customerBusy(state, visit, o.date, o.start, o.end)) {
+      throw new Error(`Ehdotus ei kelpaa: asiakkaalla on jo käynti ${formatDateFi(o.date)} klo ${formatTime(o.start)}`)
+    }
     const virtual: Visit = { ...visit, date: o.date, start: o.start, end: o.end, cleanerId: null }
     const ok = rankReplacements(virtual, state).candidates.some((c) => c.cleanerId === o.cleanerId)
     if (!ok) throw new Error(`Ehdotus ei kelpaa: ${o.cleanerName} ${formatDateFi(o.date)} klo ${formatTime(o.start)}`)
