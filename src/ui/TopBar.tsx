@@ -50,22 +50,12 @@ export function TopBar({ logOpen, logCount, onToggleLog, onReset }: Props) {
       <button
         type="button"
         onClick={() => {
-          resetDemo('terve')
+          resetDemo()
           onReset()
         }}
         className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
       >
         Palauta demodata
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          resetDemo('sairas')
-          onReset()
-        }}
-        className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-      >
-        Palauta: Aino sairastunut
       </button>
     </header>
   )

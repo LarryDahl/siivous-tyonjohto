@@ -11,15 +11,19 @@ interface Props {
 /** Sovelluksen oma vahvistusmodaali (ei selaimen confirm-ikkunaa). */
 export function ConfirmModal({ title, children, confirmLabel, onConfirm, onCancel }: Props) {
   const cancelRef = useRef<HTMLButtonElement>(null)
+  // onCancel on usein uusi nuolifunktio joka renderöinnillä: ref pitää tehosteen vakaana,
+  // jottei fokus palaa Peruuta-painikkeeseen jokaisen uudelleenrenderöinnin jälkeen.
+  const onCancelRef = useRef(onCancel)
+  onCancelRef.current = onCancel
 
   useEffect(() => {
     cancelRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel()
+      if (e.key === 'Escape') onCancelRef.current()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onCancel])
+  }, [])
 
   return (
     <div

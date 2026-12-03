@@ -9,6 +9,7 @@ import {
   suggestAlternativeTimes,
   suggestForVisit,
 } from './reassign'
+import { buildPlanningIndex, rankReplacements } from './scoring'
 import { evaluateDay } from './travel'
 import type { AppState, Cleaner, Customer, Point, Visit } from './types'
 
@@ -489,5 +490,44 @@ describe('koodikatselmoinnin korjaukset', () => {
     const back = cancelAbsence(s, 'a', D, TS)
     expect(back.visits[0]).toMatchObject({ cleanerId: 'a', status: 'suunniteltu' })
     expect(back.visits[0].releasedFrom).toBeUndefined()
+  })
+
+  it('poissaolon peruminen kertoo lokissa, montako käyntiä palautui ja montako jäi, ja siivoaa vanhan linkin', () => {
+    const D = '2026-12-08'
+    let s = synth({
+      cleaners: [cleaner('a'), cleaner('b')],
+      visits: [visit('v1', 'c1', 'a', D, 600, 720), visit('v2', 'c2', 'a', D, 780, 900)],
+    })
+    s = markAbsent(s, 'a', D, TS)
+    s = assignVisit(s, 'v1', 'b', TS)
+    const back = cancelAbsence(s, 'a', D, TS)
+    const entry = back.log[back.log.length - 1]
+    expect(entry.description).toContain('1 käyntiä palautui')
+    expect(entry.description).toContain('1 jo käsiteltyä käyntiä jäi nykyiselle tilalleen')
+    const v1 = back.visits.find((v) => v.id === 'v1')!
+    expect(v1.cleanerId).toBe('b')
+    expect(v1.releasedFrom).toBeUndefined()
+    expect(back.visits.find((v) => v.id === 'v2')).toMatchObject({ cleanerId: 'a', status: 'suunniteltu' })
+  })
+
+  it('siirtoehdotus säilyy, kun poissaolo perutaan', () => {
+    const D = '2026-12-08'
+    let s = synth({ cleaners: [cleaner('a'), cleaner('b')], visits: [visit('v1', 'c1', 'a', D, 600, 720)] })
+    s = markAbsent(s, 'a', D, TS)
+    const opt = { date: '2026-12-09', start: 600, end: 720, cleanerId: 'b', cleanerName: 'B', score: 50, reasons: [] }
+    s = proposeReschedule(s, 'v1', opt, TS)
+    const back = cancelAbsence(s, 'a', D, TS)
+    expect(back.visits[0]).toMatchObject({ status: 'siirto_ehdotettu', cleanerId: null })
+    expect(back.visits[0].proposals).toHaveLength(1)
+    expect(back.visits[0].releasedFrom).toBeUndefined()
+  })
+
+  it('rankReplacements antaa saman tuloksen valmiilla hakurakenteella', () => {
+    const s = synth({
+      cleaners: [cleaner('a'), cleaner('b')],
+      visits: [visit('v1', 'c1', null, '2026-12-08', 600, 720), visit('v2', 'c2', 'a', '2026-12-08', 780, 900)],
+    })
+    const v = s.visits[0]
+    expect(rankReplacements(v, s, buildPlanningIndex(s))).toEqual(rankReplacements(v, s))
   })
 })

@@ -1,5 +1,5 @@
 import { formatDuration } from './duration'
-import { rankReplacements, type CandidateResult } from './scoring'
+import { buildPlanningIndex, rankReplacements, type CandidateResult } from './scoring'
 import type {
   AppState,
   Customer,
@@ -143,13 +143,18 @@ export function cancelAbsence(
     throw new Error(`${cleaner.name} ei ole merkitty poissaolevaksi tälle päivälle.`)
   }
   let restored = 0
+  let kept = 0
   const visits = state.visits.map((v) => {
-    if (v.cleanerId !== null || v.date !== date || !v.releasedFrom?.includes(cleanerId)) return v
-    if (v.status !== 'vaatii_toimenpiteitä') return v
-    restored++
-    const copy = withoutProposals(v)
-    delete copy.releasedFrom
-    return { ...copy, cleanerId, status: 'suunniteltu' as const }
+    if (v.date !== date || !v.releasedFrom?.includes(cleanerId)) return v
+    const { releasedFrom, ...rest } = v
+    if (v.cleanerId === null && v.status === 'vaatii_toimenpiteitä') {
+      restored++
+      return { ...withoutProposals(rest as Visit), cleanerId, status: 'suunniteltu' as const }
+    }
+    // Jo käsitelty (korvaaja asetettu tai siirtoehdotus): käynti jää paikalleen, vanha linkki siivotaan pois.
+    kept++
+    const others = releasedFrom.filter((id) => id !== cleanerId)
+    return others.length > 0 ? { ...rest, releasedFrom: others } : rest
   })
   return {
     ...state,
@@ -158,7 +163,7 @@ export function cancelAbsence(
     log: withLog(
       state,
       'poissaolo_peruttu',
-      `${cleaner.name}: poissaolo ${formatDateFiYear(date)} peruttu, ${restored} käyntiä palautui.`,
+      `${cleaner.name}: poissaolo ${formatDateFiYear(date)} peruttu, ${restored} käyntiä palautui${kept > 0 ? `, ${kept} jo käsiteltyä käyntiä jäi nykyiselle tilalleen` : ''}.`,
       timestamp,
       { date },
     ),
@@ -231,7 +236,9 @@ export function suggestAlternativeTimes(
   allowedDates?: readonly string[],
 ): RescheduleOption[] {
   const visit = getVisit(state, visitId)
-  if (rankReplacements(visit, state).candidates.length > 0) return []
+  // Rakenteet kerran: haku kutsuu rankReplacementsia satoja kertoja samalla tilalla.
+  const index = buildPlanningIndex(state)
+  if (rankReplacements(visit, state, index).candidates.length > 0) return []
 
   const duration = visit.end - visit.start
   interface Scored extends RescheduleOption {
@@ -247,7 +254,7 @@ export function suggestAlternativeTimes(
       if (customerBusy(state, visit, date, start, start + duration)) continue
       const virtual: Visit = { ...visit, date, start, end: start + duration, cleanerId: null }
       const shift = start - visit.start
-      for (const c of rankReplacements(virtual, state).candidates) {
+      for (const c of rankReplacements(virtual, state, index).candidates) {
         const combined = c.score + 30 - Math.min(30, Math.abs(shift) / 6) - dayIndex * 5
         const key = `${date}|${c.cleanerId}`
         const prev = best.get(key)

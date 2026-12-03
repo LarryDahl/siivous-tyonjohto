@@ -11,7 +11,7 @@ import {
   suggestForVisit,
 } from '../domain/reassign'
 import type { AppState } from '../domain/types'
-import { appReducer, createInitialState } from './reducer'
+import { appReducer, createHealthyState, createInitialState } from './reducer'
 import { clearState, loadState, saveState, SCHEMA_VERSION, STORAGE_KEY } from './storage'
 
 const TS = '2026-12-08T06:30:00'
@@ -78,12 +78,12 @@ describe('domain-funktiot eivät mutatoi syötettä', () => {
 })
 
 describe('reset', () => {
-  it('reducerin reset palauttaa sisällöltään createDemoState()-tilan ja demopäivän', () => {
-    let s = createInitialState()
+  it('reducerin reset palauttaa sisällöltään createInitialState()-tilan ja demopäivän', () => {
+    let s = createHealthyState()
     s = appReducer(s, { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
     s = appReducer(s, { type: 'selectDate', date: '2026-12-11' })
     s = appReducer(s, { type: 'reset' })
-    expect(s.data).toEqual(createDemoState())
+    expect(s).toEqual(createInitialState())
     expect(s.selectedDate).toBe(DEMO_TUESDAY)
     expect(s.error).toBeNull()
   })
@@ -94,15 +94,15 @@ describe('reset', () => {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => void store.set(k, v),
     }
-    let s = appReducer(createInitialState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
+    let s = appReducer(createHealthyState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
     saveState(s, storage)
     expect(loadState(storage).data.absences).toHaveLength(1)
     s = appReducer(s, { type: 'reset' })
     saveState(s, storage)
     expect(store.has(STORAGE_KEY)).toBe(true)
     const reloaded = loadState(storage)
-    expect(reloaded.data).toEqual(createDemoState())
-    expect(reloaded.data.absences).toEqual([])
+    expect(reloaded).toEqual(createInitialState())
+    expect(reloaded.data.absences).toEqual([{ cleanerId: AINO_ID, date: DEMO_TUESDAY }])
   })
 })
 
@@ -122,8 +122,7 @@ describe('vanha tallennettu tila ja reset', () => {
     const old = { ...createDemoState(), absences: [{ cleanerId: AINO_ID, date: DEMO_TUESDAY }] }
     const raw = JSON.stringify({ version: 1, state: { data: old, selectedDate: DEMO_TUESDAY } })
     const s = loadState(memStorage(raw))
-    expect(s.data.absences).toEqual([])
-    expect(s.data).toEqual(createDemoState())
+    expect(s).toEqual(createInitialState())
   })
 
   it('väärä schemaVersion ja puuttuva schemaVersion palauttavat demotilan', () => {
@@ -135,7 +134,7 @@ describe('vanha tallennettu tila ja reset', () => {
 
   it('nykyisen version tila ladataan', () => {
     const storage = memStorage()
-    const s = appReducer(createInitialState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
+    const s = appReducer(createHealthyState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
     saveState(s, storage)
     expect(JSON.parse(storage.store.get(STORAGE_KEY)!).schemaVersion).toBe(SCHEMA_VERSION)
     expect(loadState(storage).data.absences).toHaveLength(1)
@@ -145,10 +144,10 @@ describe('vanha tallennettu tila ja reset', () => {
     const storage = memStorage(JSON.stringify({ version: 1, state: { foo: 'vanha' } }))
     expect(clearState(storage)).toBe(true)
     expect(storage.store.has(STORAGE_KEY)).toBe(false)
-    saveState(appReducer(createInitialState(), { type: 'reset' }), storage)
+    saveState(appReducer(createHealthyState(), { type: 'reset' }), storage)
     const saved = JSON.parse(storage.store.get(STORAGE_KEY)!)
     expect(saved.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(saved.state.data.absences).toEqual([])
+    expect(saved.state.data.absences).toEqual([{ cleanerId: AINO_ID, date: DEMO_TUESDAY }])
   })
 
   it('removeItem-heitto ei kaada resetiä, ja localStorage-virheet jättävät sovelluksen muistitilaan', () => {
@@ -158,12 +157,12 @@ describe('vanha tallennettu tila ja reset', () => {
       removeItem: () => { throw new Error('SecurityError') },
     }
     expect(clearState(throwing)).toBe(false)
-    expect(saveState(createInitialState(), throwing)).toBe(false)
+    expect(saveState(createHealthyState(), throwing)).toBe(false)
     expect(loadState(throwing)).toEqual(createInitialState())
   })
 
   it('koko demopolku toimii resetin jälkeen', () => {
-    let s = appReducer(createInitialState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
+    let s = appReducer(createHealthyState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
     s = appReducer(s, { type: 'reset' })
     const end = runDemoPath(s.data)
     expect(end.absences).toHaveLength(1)
@@ -197,18 +196,17 @@ describe('poissaolon peruminen ja vaihtoehtoinen alkutilanne', () => {
 
   it('cancelAbsence heittää, jos poissaoloa ei ole; reducer kirjaa virheen', () => {
     expect(() => cancelAbsence(createDemoState(), AINO_ID, DEMO_TUESDAY, TS)).toThrow()
-    const s = appReducer(createInitialState(), { type: 'cancelAbsence', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
+    const s = appReducer(createHealthyState(), { type: 'cancelAbsence', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
     expect(s.error).not.toBeNull()
   })
 
-  it('reset "sairas" asettaa Ainon poissaolevaksi ja 4 käyntiä vaatii toimenpiteitä', () => {
-    const s = appReducer(createInitialState(), { type: 'reset', scenario: 'sairas', timestamp: TS })
+  it('reset asettaa Ainon poissaolevaksi ja 4 käyntiä vaatii toimenpiteitä', () => {
+    const s = appReducer(createHealthyState(), { type: 'reset' })
     expect(s.data.absences).toEqual([{ cleanerId: AINO_ID, date: DEMO_TUESDAY }])
     expect(s.data.visits.filter((v) => v.status === 'vaatii_toimenpiteitä' && v.date === DEMO_TUESDAY)).toHaveLength(4)
     expect(s.selectedDate).toBe(DEMO_TUESDAY)
-    // 'terve' (ja oletus) palauttaa terveen alkutilan
-    expect(appReducer(s, { type: 'reset' }).data).toEqual(createDemoState())
-    expect(appReducer(s, { type: 'reset', scenario: 'terve' }).data).toEqual(createDemoState())
+    // toistuva reset on idempotentti
+    expect(appReducer(s, { type: 'reset' })).toEqual(s)
   })
 })
 

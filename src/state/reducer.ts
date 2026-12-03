@@ -19,17 +19,23 @@ export type Action =
   | { type: 'messageSent'; visitId: string; timestamp: string }
   | { type: 'selectDate'; date: string }
   | { type: 'clearError' }
-  /** 'terve' = Aino terve (oletus), 'sairas' = Aino poissa ja hänen käyntinsä vaativat toimenpiteitä. */
-  | { type: 'reset'; scenario?: 'terve' | 'sairas'; timestamp?: string }
+  | { type: 'reset' }
 
-export function createInitialState(): StoreState {
+/** Kiinteä aika alkutilanteen sairastumismerkinnälle: tila on deterministinen. */
+const DEMO_SICK_TIMESTAMP = '2026-12-08T06:30:00'
+
+/** Terve alkutilanne: kaikki siivoojat paikalla, ei poissaoloja. */
+export function createHealthyState(): StoreState {
   return { data: createDemoState(), selectedDate: DEMO_TUESDAY, error: null }
 }
 
-/** Vaihtoehtoinen alkutilanne: Aino on poissa tiistaina ja hänen käyntinsä odottavat käsittelyä. */
-export function createSickState(timestamp: string = '2026-12-08T06:30:00'): StoreState {
-  const s = createInitialState()
-  return { ...s, data: markAbsent(s.data, AINO_ID, DEMO_TUESDAY, timestamp) }
+/**
+ * Sovelluksen oletustila ja demodatan palautuksen kohde: Aino on sairastunut
+ * tiistaina, ja hänen neljä käyntiään odottavat käsittelyä.
+ */
+export function createInitialState(): StoreState {
+  const s = createHealthyState()
+  return { ...s, data: markAbsent(s.data, AINO_ID, DEMO_TUESDAY, DEMO_SICK_TIMESTAMP) }
 }
 
 /**
@@ -70,7 +76,7 @@ export function appReducer(state: StoreState, action: Action): StoreState {
       case 'clearError':
         return { ...state, error: null }
       case 'reset':
-        return action.scenario === 'sairas' ? createSickState(action.timestamp) : createInitialState()
+        return createInitialState()
     }
   } catch (e) {
     console.error(`Toiminto '${action.type}' epäonnistui:`, e)

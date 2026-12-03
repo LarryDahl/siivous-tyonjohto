@@ -1,5 +1,5 @@
 export { AppStateProvider, useAppActions, useAppState } from './AppStateContext'
 export type { AppActions } from './AppStateContext'
-export { appReducer, createInitialState, createSickState } from './reducer'
+export { appReducer, createHealthyState, createInitialState } from './reducer'
 export type { Action, StoreState } from './reducer'
 export { clearState, loadState, saveState, SCHEMA_VERSION, STORAGE_KEY } from './storage'

@@ -15,10 +15,10 @@ Kotisiivouksessa siivooja ilmoittaa sairastumisestaan usein aamulla, ja hänen e
 
 ## Kokeile demoa (5 askelta)
 
-Sovellus avautuu tiistaihin 8.12.2026. Jos selaimessa on vanha tila, paina ensin **Palauta demodata**. **Palauta: Aino sairastunut** aloittaa suoraan tilanteesta, jossa Aino on poissa ja hänen neljä käyntiään odottavat käsittelyä (voit hypätä askeleeseen 3).
+Sovellus avautuu tiistaihin 8.12.2026 tilanteessa, jossa Aino on jo sairastunut ja hänen neljä käyntiään odottavat käsittelyä. **Palauta demodata** palauttaa tämän alkutilanteen milloin tahansa.
 
 1. **Aikajana.** Katso päivän aikajanaa: 10 siivoojaa, käynnit palkkeina ja siirtymät ohuina harmaina palkkeina. Klikkaa käyntiä, niin sivupaneeliin aukeavat asiakkaan tiedot, avain ja käyntihistoria.
-2. **Aino sairastuu.** Klikkaa Ainon nimeä ja valitse **Merkitse poissaolevaksi tälle päivälle**. Vahvista modaalissa. Ainon neljä käyntiä siirtyvät riville *Ilman tekijää*, ja ylös tulee hälytyspalkki.
+2. **Aino on sairastunut.** Ainon rivillä lukee *Poissa*, hänen neljä käyntiään ovat rivillä *Ilman tekijää* ja ylhäällä on hälytyspalkki. Voit kokeilla poissaolon merkintää itse: klikkaa Ainon nimeä, valitse **Peru poissaolo tältä päivältä** (käynnit palaavat Ainolle) ja sen jälkeen **Merkitse poissaolevaksi tälle päivälle** ja vahvista modaalissa.
 3. **Käsittele.** Paina hälytyspalkin **Käsittele**-painiketta. Jokaiselle käynnille näytetään kolme parasta korvaajaa pisteineen ja perusteluineen. Avaa myös *Miksi muut eivät käy?*.
 4. **Hyväksy ehdotukset.** Paina **Hyväksy** parhaalle ehdokkaalle. Aikajana päivittyy heti, ja loput ehdotukset lasketaan uudelleen. Jokaisen ratkaisun jälkeen aukeaa asiakasviestin luonnos. Voit muokata sitä ja painaa **Merkitse lähetetyksi**. Mitään ei lähetetä oikeasti.
 5. **Lemmikkikäynti.** Yhdelle käynnille ei löydy ketään, koska asiakkaalla on lemmikki ja kaikki lemmikkejä sietävät siivoojat ovat varattuja. Sovellus kertoo syyn ja ehdottaa kahta vaihtoehtoista aikaa. Valitse toinen, jolloin käynti muuttuu keltaiseksi (*siirto ehdotettu*). Lopuksi hälytyspalkki muuttuu yhteenvedoksi ja **Loki** näyttää päivän tapahtumat.
@@ -58,7 +58,7 @@ Jos sivu ei käynnisty selaimessa (esim. konsolissa `ERR_BLOCKED_BY_CLIENT`), jo
 
 ## Testaus
 
-`npm test` ajaa Vitest-testit (137 kpl). Ne kattavat:
+`npm test` ajaa Vitest-testit (140 kpl). Ne kattavat:
 
 - **Demodata:** deterministisyys, määrät (10 siivoojaa, 50 asiakasta), ma–pe-päivät, ettei yhdelläkään ole päällekkäisiä käyntejä, ettei kenenkään työaika ylitä 480 min, ja että lemmikkiasiakkailla käy vain lemmikit sietävä siivooja.
 - **Siirtymät ja pisteytys:** jokainen ehdoton rajoite, rajatapaus 480 min (sallittu) ja 485 min (hylätty), siirtymien vaikutus aikaikkunaan, pisteytyksen osat ja järjestys sekä demotilanteen lemmikkikäynti ilman ehdokasta.

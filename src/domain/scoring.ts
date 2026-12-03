@@ -73,20 +73,49 @@ function timesWord(n: number): string {
   return n === 1 ? '1 kerran' : `${n} kertaa`
 }
 
+/** Hakurakenteet, jotka voi rakentaa kerran ja käyttää monen rankReplacements-kutsun välillä. */
+export interface PlanningIndex {
+  customerById: Map<string, Customer>
+  cleanerById: Map<string, Cleaner>
+  /** `${siivoojaId}|${päivä}` → poissaolo */
+  absent: Set<string>
+  /** `${siivoojaId}|${päivä}` → päivän käynnit */
+  visitsByCleanerDay: Map<string, Visit[]>
+}
+
+export function buildPlanningIndex(state: PlanningState): PlanningIndex {
+  const visitsByCleanerDay = new Map<string, Visit[]>()
+  for (const v of state.visits) {
+    if (v.cleanerId === null) continue
+    const key = `${v.cleanerId}|${v.date}`
+    const list = visitsByCleanerDay.get(key)
+    if (list) list.push(v)
+    else visitsByCleanerDay.set(key, [v])
+  }
+  return {
+    customerById: new Map(state.customers.map((c) => [c.id, c])),
+    cleanerById: new Map(state.cleaners.map((c) => [c.id, c])),
+    absent: new Set(state.absences.map((a) => `${a.cleanerId}|${a.date}`)),
+    visitsByCleanerDay,
+  }
+}
+
 /**
  * Palauttaa käynnille korvaajaehdokkaat pisteytettyinä (paras ensin) sekä
  * hylätyt ehdokkaat syineen. Puhdas funktio: ei muuta tilaa.
  *
  * Käynnin nykyinen siivooja ei ole ehdokas.
  */
-export function rankReplacements(visit: Visit, state: PlanningState): CandidateResult {
-  const customerById = new Map(state.customers.map((c) => [c.id, c]))
-  const cleanerById = new Map(state.cleaners.map((c) => [c.id, c]))
+export function rankReplacements(
+  visit: Visit,
+  state: PlanningState,
+  index: PlanningIndex = buildPlanningIndex(state),
+): CandidateResult {
+  const { customerById, cleanerById } = index
   const customer = customerById.get(visit.customerId)
   if (!customer) throw new Error(`Tuntematon asiakas: ${visit.customerId}`)
 
-  const isAbsent = (cleanerId: string) =>
-    state.absences.some((a) => a.cleanerId === cleanerId && a.date === visit.date)
+  const isAbsent = (cleanerId: string) => index.absent.has(`${cleanerId}|${visit.date}`)
 
   const candidates: Candidate[] = []
   const rejected: RejectedCandidate[] = []
@@ -108,8 +137,8 @@ export function rankReplacements(visit: Visit, state: PlanningState): CandidateR
     }
 
     // 2. Mahtuminen päivään, 3. enimmäistyöaika
-    const dayVisits = state.visits.filter(
-      (v) => v.cleanerId === cleaner.id && v.date === visit.date && v.id !== visit.id,
+    const dayVisits = (index.visitsByCleanerDay.get(`${cleaner.id}|${visit.date}`) ?? []).filter(
+      (v) => v.id !== visit.id,
     )
     const before = evaluateDay(cleaner, stopsFor(dayVisits, customerById))
     const after = evaluateDay(cleaner, [

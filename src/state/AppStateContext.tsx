@@ -11,8 +11,8 @@ export interface AppActions {
   markMessageSent: (visitId: string) => void
   selectDate: (date: string) => void
   clearError: () => void
-  /** Palauttaa alkutilanteen: 'terve' (oletus) tai 'sairas' (Aino poissa). */
-  resetDemo: (scenario?: 'terve' | 'sairas') => void
+  /** Palauttaa alkutilanteen (Aino sairastunut). */
+  resetDemo: () => void
 }
 
 interface ContextValue {
@@ -43,9 +43,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       markMessageSent: (visitId) => dispatch({ type: 'messageSent', visitId, timestamp: now() }),
       selectDate: (date) => dispatch({ type: 'selectDate', date }),
       clearError: () => dispatch({ type: 'clearError' }),
-      resetDemo: (scenario = 'terve') => {
+      resetDemo: () => {
         clearState()
-        dispatch({ type: 'reset', scenario, timestamp: now() })
+        dispatch({ type: 'reset' })
       },
     }),
     [],

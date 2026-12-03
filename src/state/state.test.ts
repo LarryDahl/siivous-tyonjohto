@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AINO_ID, DEMO_TUESDAY, generateDemoData } from '../data/demoData'
 import { suggestForVisit } from '../domain/reassign'
-import { appReducer, createInitialState } from './reducer'
+import { appReducer, createHealthyState, createInitialState } from './reducer'
 import { loadState, saveState, SCHEMA_VERSION, STORAGE_KEY } from './storage'
 
 const TS = '2026-12-08T06:30:00'
@@ -17,23 +17,26 @@ function fakeStorage(initial?: string) {
 }
 
 describe('appReducer', () => {
-  it('avautuu demopäivään tiistai 8.12.2026 demodatalla', () => {
+  it('avautuu demopäivään tiistai 8.12.2026 tilanteessa, jossa Aino on sairastunut', () => {
     const s = createInitialState()
     expect(s.selectedDate).toBe('2026-12-08')
     expect(s.selectedDate).toBe(DEMO_TUESDAY)
-    expect(s.data).toEqual(generateDemoData())
+    expect(s.data.absences).toEqual([{ cleanerId: AINO_ID, date: DEMO_TUESDAY }])
+    expect(s.data.visits.filter((v) => v.status === 'vaatii_toimenpiteitä' && v.date === DEMO_TUESDAY)).toHaveLength(4)
     expect(s.error).toBeNull()
+    // terve lähtötilanne on edelleen sama deterministinen demodata
+    expect(createHealthyState().data).toEqual(generateDemoData())
   })
 
   it('markAbsent käyttää domain-funktiota', () => {
-    const s = appReducer(createInitialState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
+    const s = appReducer(createHealthyState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
     expect(s.data.absences).toContainEqual({ cleanerId: AINO_ID, date: DEMO_TUESDAY })
     expect(s.data.visits.filter((v) => v.status === 'vaatii_toimenpiteitä')).toHaveLength(4)
     expect(s.data.log[s.data.log.length - 1].type).toBe('sairastuminen')
   })
 
   it('assign päivittää tilan ja seuraavat ehdotukset huomioivat sen', () => {
-    let s = appReducer(createInitialState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
+    let s = appReducer(createHealthyState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
     const open = s.data.visits.filter((v) => v.status === 'vaatii_toimenpiteitä').sort((a, b) => a.start - b.start)
     const best = suggestForVisit(s.data, open[0].id).candidates[0]
     s = appReducer(s, { type: 'assign', visitId: open[0].id, cleanerId: best.cleanerId, timestamp: TS })
@@ -42,7 +45,7 @@ describe('appReducer', () => {
   })
 
   it('virheellinen assign jättää tilan ennalleen ja asettaa virheen; seuraava toiminto tyhjentää sen', () => {
-    const s0 = appReducer(createInitialState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
+    const s0 = appReducer(createHealthyState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
     const pet = s0.data.visits.find(
       (v) => v.status === 'vaatii_toimenpiteitä' && s0.data.customers.find((c) => c.id === v.customerId)!.hasPets,
     )!
@@ -54,22 +57,22 @@ describe('appReducer', () => {
   })
 
   it('selectDate vaihtaa päivän', () => {
-    expect(appReducer(createInitialState(), { type: 'selectDate', date: '2026-12-09' }).selectedDate).toBe('2026-12-09')
+    expect(appReducer(createHealthyState(), { type: 'selectDate', date: '2026-12-09' }).selectedDate).toBe('2026-12-09')
   })
 
-  it('reset palauttaa alkuperäisen demotilanteen ja demopäivän', () => {
-    let s = appReducer(createInitialState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
+  it('reset palauttaa alkutilanteen (Aino sairastunut) ja demopäivän', () => {
+    let s = appReducer(createHealthyState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
     s = appReducer(s, { type: 'selectDate', date: '2026-12-11' })
     s = appReducer(s, { type: 'reset' })
     expect(s).toEqual(createInitialState())
-    expect(s.data.absences).toEqual([])
+    expect(s.data.absences).toEqual([{ cleanerId: AINO_ID, date: DEMO_TUESDAY }])
   })
 })
 
 describe('localStorage-tallennus', () => {
   it('tallentaa ja lataa saman tilan', () => {
     const storage = fakeStorage()
-    let s = appReducer(createInitialState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
+    let s = appReducer(createHealthyState(), { type: 'markAbsent', cleanerId: AINO_ID, date: DEMO_TUESDAY, timestamp: TS })
     s = appReducer(s, { type: 'selectDate', date: '2026-12-09' })
     expect(saveState(s, storage)).toBe(true)
     expect(loadState(storage)).toEqual(s)
@@ -77,7 +80,7 @@ describe('localStorage-tallennus', () => {
 
   it('virheilmoitusta ei tallenneta', () => {
     const storage = fakeStorage()
-    saveState({ ...createInitialState(), error: 'jokin virhe' }, storage)
+    saveState({ ...createHealthyState(), error: 'jokin virhe' }, storage)
     expect(loadState(storage).error).toBeNull()
   })
 
@@ -90,8 +93,8 @@ describe('localStorage-tallennus', () => {
     ['rikkinäinen JSON', '{ei json'],
     ['väärä muoto', JSON.stringify({ schemaVersion: SCHEMA_VERSION, state: { foo: 1 } })],
     ['vanha muoto (version: 1, ei schemaVersionia)', JSON.stringify({ version: 1, state: { selectedDate: '2026-12-08', data: generateDemoData() } })],
-    ['puuttuva schemaVersion', JSON.stringify({ state: createInitialState() })],
-    ['väärä versio', JSON.stringify({ schemaVersion: 99, state: createInitialState() })],
+    ['puuttuva schemaVersion', JSON.stringify({ state: createHealthyState() })],
+    ['väärä versio', JSON.stringify({ schemaVersion: 99, state: createHealthyState() })],
     ['null', 'null'],
     ['taulukko', '[]'],
     [
@@ -120,7 +123,7 @@ describe('localStorage-tallennus', () => {
         throw new Error('QuotaExceededError')
       },
     }
-    expect(saveState(createInitialState(), throwing)).toBe(false)
-    expect(saveState(createInitialState(), null)).toBe(false)
+    expect(saveState(createHealthyState(), throwing)).toBe(false)
+    expect(saveState(createHealthyState(), null)).toBe(false)
   })
 })
