@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { formatDuration } from '../domain/duration'
-import { formatDateFi, formatTime } from '../domain/reassign'
+import { formatDateFiYear, formatTime } from '../domain/reassign'
 import { evaluateDay } from '../domain/travel'
 import { useAppState } from '../state'
 import { STATUS_BADGE_CLASS, STATUS_LABEL } from './format'
@@ -58,7 +58,7 @@ export function CleanerPanel({ cleanerId, onClose }: Props) {
           {formatTime(cleaner.workdayEnd)}, enintään {formatDuration(cleaner.maxWorkMinutes)} päivässä
         </p>
         <p>
-          <span className="font-medium">{formatDateFi(selectedDate)}2026:</span>{' '}
+          <span className="font-medium">{formatDateFiYear(selectedDate)}:</span>{' '}
           {absent ? 'poissa' : `${formatDuration(work)} / ${formatDuration(cleaner.maxWorkMinutes)}`}
         </p>
         <section>

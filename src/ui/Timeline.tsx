@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { DEMO_DATES } from '../data/demoData'
-import { formatDateFi } from '../domain/reassign'
+import { formatDateFiYear } from '../domain/reassign'
 import { evaluateDay } from '../domain/travel'
 import { formatDuration } from '../domain/duration'
 import type { Cleaner, Customer, Visit } from '../domain/types'
@@ -37,7 +37,7 @@ export function Timeline({ selectedVisitId, onSelectVisit, onShowCleaner }: Prop
       {/* Tuntiasteikko */}
       <div className="flex border-b border-slate-200 bg-slate-50/80">
         <div className={`${LABEL_COL} px-4 py-2 text-xs font-medium uppercase tracking-wide text-slate-500`}>
-          {formatDateFi(selectedDate)}2026
+          {formatDateFiYear(selectedDate)}
         </div>
         <div className="relative h-8 flex-1">
           {HOURS.map((h) => (
@@ -50,7 +50,6 @@ export function Timeline({ selectedVisitId, onSelectVisit, onShowCleaner }: Prop
             </span>
           ))}
         </div>
-        <div className="w-12 shrink-0" />
       </div>
 
       <TrackRow
@@ -134,8 +133,8 @@ export function Timeline({ selectedVisitId, onSelectVisit, onShowCleaner }: Prop
             </p>
           ) : (
             <p>
-              {confirming.cleaner.name} merkitään poissaolevaksi päivälle {formatDateFi(selectedDate)}2026.{' '}
-              {countVisits(dayVisits, confirming.cleaner.id)} käyntiä irrotetaan ja ne siirtyvät riville ”Ilman tekijää”.
+              {confirming.cleaner.name} merkitään poissaolevaksi päivälle {formatDateFiYear(selectedDate)}.{' '}
+              {countOpenVisits(dayVisits, confirming.cleaner.id)} käyntiä irrotetaan ja ne siirtyvät riville ”Ilman tekijää”.
             </p>
           )}
         </ConfirmModal>
@@ -144,9 +143,8 @@ export function Timeline({ selectedVisitId, onSelectVisit, onShowCleaner }: Prop
   )
 }
 
-function countVisits(visits: Visit[], cleanerId: string): string {
-  const n = visits.filter((v) => v.cleanerId === cleanerId && v.status !== 'valmis').length
-  return String(n)
+function countOpenVisits(visits: Visit[], cleanerId: string): number {
+  return visits.filter((v) => v.cleanerId === cleanerId && v.status !== 'valmis').length
 }
 
 interface TrackRowProps {
@@ -156,11 +154,10 @@ interface TrackRowProps {
   selectedVisitId: string | null
   onSelectVisit: (id: string | null) => void
   cleaner?: Cleaner
-  menu?: React.ReactNode
   tone: 'normal' | 'absent' | 'unassigned'
 }
 
-function TrackRow({ label, visits, customerById, selectedVisitId, onSelectVisit, cleaner, menu, tone }: TrackRowProps) {
+function TrackRow({ label, visits, customerById, selectedVisitId, onSelectVisit, cleaner, tone }: TrackRowProps) {
   const { lanes, laneCount } = useMemo(() => assignLanes(visits), [visits])
   const segments = useMemo(
     () => (cleaner ? travelSegments(cleaner, visits, customerById) : []),
@@ -203,7 +200,6 @@ function TrackRow({ label, visits, customerById, selectedVisitId, onSelectVisit,
           />
         ))}
       </div>
-      <div className="flex w-12 shrink-0 items-center justify-center">{menu}</div>
     </div>
   )
 }

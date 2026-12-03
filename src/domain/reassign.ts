@@ -23,6 +23,10 @@ export function formatDateFi(date: string): string {
   const d = parseDate(date)
   return `${WEEKDAYS_FI[d.getUTCDay()]} ${d.getUTCDate()}.${d.getUTCMonth() + 1}.`
 }
+/** "ti 8.12.2026" */
+export function formatDateFiYear(date: string): string {
+  return `${formatDateFi(date)}${date.slice(0, 4)}`
+}
 /** "12:30" */
 export function formatTime(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
@@ -109,7 +113,7 @@ export function markAbsent(
     log: withLog(
       state,
       'sairastuminen',
-      `${cleaner.name} poissa ${formatDateFi(date)}${date.slice(0, 4)}: ${released} käyntiä vaatii toimenpiteitä.`,
+      `${cleaner.name} poissa ${formatDateFiYear(date)}: ${released} käyntiä vaatii toimenpiteitä.`,
       timestamp,
       { date },
     ),
@@ -148,7 +152,7 @@ export function cancelAbsence(
     log: withLog(
       state,
       'poissaolo_peruttu',
-      `${cleaner.name}: poissaolo ${formatDateFi(date)}${date.slice(0, 4)} peruttu, ${restored} käyntiä palautui.`,
+      `${cleaner.name}: poissaolo ${formatDateFiYear(date)} peruttu, ${restored} käyntiä palautui.`,
       timestamp,
       { date },
     ),

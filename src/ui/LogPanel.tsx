@@ -1,4 +1,4 @@
-import { formatDateFi } from '../domain/reassign'
+import { formatDateFiYear } from '../domain/reassign'
 import type { LogEventType } from '../domain/types'
 import { useAppState } from '../state'
 import { eventsForDate } from './exceptions'
@@ -31,7 +31,7 @@ export function LogPanel({ onClose }: { onClose: () => void }) {
       <header className="flex items-start justify-between border-b border-slate-200 px-5 py-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Loki</h2>
-          <p className="text-sm text-slate-500">{formatDateFi(selectedDate)}2026</p>
+          <p className="text-sm text-slate-500">{formatDateFiYear(selectedDate)}</p>
         </div>
         <button
           type="button"
